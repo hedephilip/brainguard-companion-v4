@@ -144,3 +144,43 @@ test("non-Latin characters cannot corrupt the stream", () => {
   const text = asText(bytes);
   assert.ok(!/[\u0100-\uFFFF]/.test(text), "no characters outside Latin-1 leak into the file");
 });
+
+test("sections can be switched off independently", () => {
+  const full = buildClinicalReport({ t, summary, insights: flags, sessions: [], checks: [], fingerprint: "", ruleset: "1" });
+  const bare = buildClinicalReport({
+    t,
+    summary,
+    insights: flags,
+    sessions: [],
+    checks: [],
+    fingerprint: "",
+    ruleset: "1",
+    options: { includeDomains: false, includeFactors: false, includeFlags: false, includeChecks: false, includeSensors: false }
+  });
+
+  const asText2 = (bytes) => {
+    let out = "";
+    for (let i = 0; i < bytes.length; i += 1) out += String.fromCharCode(bytes[i]);
+    return out;
+  };
+
+  const fullText = asText2(full.bytes);
+  const bareText = asText2(bare.bytes);
+
+  assert.ok(fullText.includes("Domain scores"));
+  assert.ok(!bareText.includes("Domain scores"), "domains were switched off");
+  assert.ok(!bareText.includes("Factor averages"), "factors were switched off");
+  assert.ok(bareText.includes("Not a diagnosis"), "the disclaimer is never optional");
+  assert.ok(bare.bytes.length < full.bytes.length, "a shorter document should be smaller");
+});
+
+test("an options object is optional and defaults to everything on", () => {
+  const result = buildClinicalReport({ t, summary, insights: [], sessions: [], checks: [], fingerprint: "", ruleset: "1" });
+  const text = (() => {
+    let out = "";
+    for (let i = 0; i < result.bytes.length; i += 1) out += String.fromCharCode(result.bytes[i]);
+    return out;
+  })();
+  assert.ok(text.includes("Domain scores"));
+  assert.ok(text.includes("Factor averages"));
+});

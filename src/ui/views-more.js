@@ -1,7 +1,7 @@
 /* BrainGuard Companion — report, privacy, lock screen. */
 
 import { t } from "./i18n.js";
-import { card, pill, banner, esc, modal, toast, confirmDialog, fmtDateTime } from "./components.js";
+import { card, pill, banner, esc, modal, toast, confirmDialog, fmtDateTime, setBusy } from "./components.js";
 import { summarize } from "../domain/scoring.js";
 import { insights, RULESET } from "../domain/insights.js";
 import { buildClinicalReport, downloadBytes } from "../report/pdf.js";
@@ -17,47 +17,78 @@ export function report(ctx) {
   const sessions = ctx.store.sessions();
   const flags = insights({ logs, sessions, today: dayKey(Date.now()) });
   const checks = ctx.store.checks();
+  const hasData = summary.index != null || sessions.length > 0 || checks.length > 0;
+
+  const SECTION_DEFS = [
+    ["domains", "rep_opt_domains", "rep_opt_domains_d", Object.keys(summary.domains || {}).length],
+    ["factors", "rep_opt_factors", "rep_opt_factors_d", Object.values(summary.factors || {}).filter((f) => f && f.value != null).length],
+    ["flags", "rep_opt_flags", "rep_opt_flags_d", flags.length],
+    ["checks", "rep_opt_checks", "rep_opt_checks_d", checks.length],
+    ["sensors", "rep_opt_sensors", "rep_opt_sensors_d", sessions.length]
+  ];
+
+  const option = ([id, labelKey, descKey]) => `
+    <label class="option-row" for="opt_${id}">
+      <input type="checkbox" id="opt_${id}" data-opt="${id}" checked>
+      <span>${esc(t(labelKey))}<small>${esc(t(descKey))}</small></span>
+    </label>`;
+
+  const previewList = () =>
+    SECTION_DEFS.map(
+      ([id, labelKey, , count]) => `<li data-preview="${id}">
+        <span>${esc(t(labelKey))}</span>
+        <span style="color:var(--ink-3)">${count}</span>
+      </li>`
+    ).join("");
 
   return {
     html: `
       <section class="card">
         <div class="card-head">
-          <div><h2>${esc(t("rep_title"))}</h2><p>${esc(t("rep_intro"))}</p></div>
-          <div style="display:flex;gap:var(--s-2)">
-            <button class="btn small" type="button" id="dlPdf">${esc(t("rep_download"))}</button>
-            <button class="btn ghost small" type="button" id="printBtn">${esc(t("rep_print"))}</button>
+          <div><h2>${esc(t("rep_builder"))}</h2><p>${esc(t("rep_builder_sub"))}</p></div>
+          ${summary.partial && summary.index != null ? pill(t("t_partial_badge"), "warn") : ""}
+        </div>
+
+        <div class="report-grid">
+          <div>
+            <fieldset>
+              <legend>${esc(t("rep_include"))}</legend>
+              ${SECTION_DEFS.map(option).join("")}
+            </fieldset>
+            <p class="tag">${esc(t("rep_always"))}</p>
+
+            <div class="sticky-actions" style="display:flex;gap:var(--s-2);flex-wrap:wrap">
+              <button class="btn" type="button" id="genBtn">${esc(t("rep_generate"))}</button>
+              <button class="btn ghost" type="button" id="printBtn">${esc(t("rep_print"))}</button>
+              <button class="btn ghost" type="button" id="againBtn" hidden>${esc(t("rep_download_again"))}</button>
+            </div>
+            <p class="status-line" id="pdfStatus" role="status" aria-live="polite"></p>
+          </div>
+
+          <div>
+            <div class="preview-frame" id="preview">
+              <div class="doc-title">${esc(t("rep_title"))}</div>
+              <div>${esc(fmtDateTime(Date.now()))} · ${esc(t("rep_ruleset"))} ${esc(RULESET.version)}</div>
+              <hr>
+              <div class="metric" style="gap:var(--s-4)">
+                <span><b style="font-family:var(--font-num);font-size:var(--fs-20)">${summary.index == null ? "—" : Math.round(summary.index)}</b> <span class="tag">${esc(t("t_index"))}</span></span>
+                <span><b style="font-family:var(--font-num);font-size:var(--fs-20)">${Math.round(summary.coverage * 100)}%</b> <span class="tag">${esc(t("t_coverage", { p: Math.round(summary.coverage * 100) }))}</span></span>
+              </div>
+              <hr>
+              <div class="tag" style="margin-bottom:6px">${esc(t("rep_sections"))}</div>
+              <ul style="display:grid;gap:4px;font-size:var(--fs-12)" id="previewList">${previewList()}</ul>
+              ${hasData ? "" : `<p class="tag" style="margin-top:var(--s-3)">${esc(t("rep_preview_empty"))}</p>`}
+            </div>
           </div>
         </div>
 
-        ${summary.index == null ? banner("info", esc(t("rep_empty"))) : ""}
-
-        <div style="display:flex;gap:var(--s-5);flex-wrap:wrap;margin-top:var(--s-4)">
-          <div>
-            <div class="tag">${esc(t("t_index"))}</div>
-            <div class="metric"><span class="num">${summary.index == null ? "—" : Math.round(summary.index)}</span><span class="unit">/100</span></div>
-          </div>
-          <div>
-            <div class="tag">${esc(t("t_coverage", { p: Math.round(summary.coverage * 100) }))}</div>
-            <div class="metric"><span class="num">${Math.round(summary.coverage * 100)}</span><span class="unit">%</span></div>
-          </div>
-          <div>
-            <div class="tag">${esc(t("cl_when"))}</div>
-            <div class="metric"><span class="num" style="font-size:var(--fs-16)">${esc(fmtDateTime(Date.now()))}</span></div>
-          </div>
+        <div style="margin-top:var(--s-4)">
+          ${banner("danger", `<strong>${esc(t("rep_not_medical"))}</strong>`)}
         </div>
-
-        <div class="dl" style="margin-top:var(--s-5)">
-          <dt>${esc(t("rep_ruleset"))}</dt><dd>${esc(RULESET.id)} · ${esc(RULESET.version)}</dd>
-          <dt>${esc(t("rep_fingerprint"))}</dt><dd id="fingerprint">…</dd>
-          <dt>${esc(t("rep_checks"))}</dt><dd>${checks.length}</dd>
-        </div>
-
-        ${summary.partial ? `<div style="margin-top:var(--s-3)">${banner("warn", esc(t("rep_coverage_note")))}</div>` : ""}
-        <div style="margin-top:var(--s-3)">${banner("danger", `<strong>${esc(t("rep_not_medical"))}</strong>`)}</div>
       </section>
 
       <section class="card">
-        <div class="card-head"><h2>${esc(t("rep_flags"))}</h2></div>
+        <div class="card-head"><h2>${esc(t("rep_flags"))}</h2><span class="tag">${esc(t("rep_fingerprint"))}: <span id="fingerprint">…</span></span></div>
         ${
           flags.length
             ? `<ul style="display:grid;gap:var(--s-2)">${flags
@@ -71,30 +102,82 @@ export function report(ctx) {
         }
       </section>`,
     mount(root) {
-      const payload = ctx.store.exportString();
-      shortFingerprint(payload).then((value) => {
+      const status = root.querySelector("#pdfStatus");
+      const genBtn = root.querySelector("#genBtn");
+      const againBtn = root.querySelector("#againBtn");
+      const options = { domains: true, factors: true, flags: true, checks: true, sensors: true };
+      let lastBytes = null;
+
+      const setStatus = (text, kind) => {
+        status.textContent = text;
+        status.className = `status-line${kind ? " " + kind : ""}`;
+      };
+
+      setStatus(t("rep_preview"), "");
+
+      root.querySelectorAll("[data-opt]").forEach((input) => {
+        input.addEventListener("change", () => {
+          options[input.getAttribute("data-opt")] = input.checked;
+          const row = root.querySelector(`[data-preview="${input.getAttribute("data-opt")}"]`);
+          if (row) row.style.opacity = input.checked ? "1" : "0.35";
+          if (lastBytes) {
+            againBtn.hidden = true;
+            lastBytes = null;
+            setStatus(t("rep_preview"), "");
+          }
+        });
+      });
+
+      shortFingerprint(ctx.store.exportString()).then((value) => {
         const node = root.querySelector("#fingerprint");
         if (node) node.textContent = value;
       });
 
       root.querySelector("#printBtn").addEventListener("click", () => window.print());
 
-      root.querySelector("#dlPdf").addEventListener("click", async () => {
-        const fresh = summarize(ctx.store.get(), dayKey(Date.now()));
-        const fingerprint = await shortFingerprint(ctx.store.exportString());
-        const { bytes } = buildClinicalReport({
-          t,
-          profile: ctx.store.get().profile,
-          summary: fresh,
-          insights: flags,
-          sessions,
-          checks,
-          fingerprint,
-          ruleset: RULESET.version,
-          generatedAt: new Date()
-        });
-        downloadBytes(bytes, `brainguard-report-${new Date().toISOString().slice(0, 10)}.pdf`);
-        toast(t("toast_exported"));
+      async function generate() {
+        setBusy(genBtn, true, t("rep_generating"));
+        setStatus(t("rep_generating"), "");
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        try {
+          const fresh = summarize(ctx.store.get(), dayKey(Date.now()));
+          const fingerprint = await shortFingerprint(ctx.store.exportString());
+          const result = buildClinicalReport({
+            t,
+            profile: ctx.store.get().profile,
+            summary: fresh,
+            insights: flags,
+            sessions: options.sensors ? sessions : [],
+            checks: options.checks ? checks : [],
+            fingerprint,
+            ruleset: RULESET.version,
+            generatedAt: new Date(),
+            options: {
+              includeDomains: options.domains,
+              includeFactors: options.factors,
+              includeFlags: options.flags,
+              includeChecks: options.checks,
+              includeSensors: options.sensors
+            }
+          });
+          lastBytes = result.bytes;
+          downloadBytes(result.bytes, `brainguard-report-${new Date().toISOString().slice(0, 10)}.pdf`);
+          setStatus(t("rep_ready", { pages: result.pages, kb: Math.max(1, Math.round(result.bytes.length / 1024)) }), "ok");
+          againBtn.hidden = false;
+          toast(t("toast_exported"), "success");
+        } catch (error) {
+          setStatus(`${t("rep_failed")} ${error && error.message ? error.message : ""}`.trim(), "error");
+          toast(t("err_generic"), "error");
+        } finally {
+          setBusy(genBtn, false);
+        }
+      }
+
+      genBtn.addEventListener("click", generate);
+      againBtn.addEventListener("click", () => {
+        if (!lastBytes) return;
+        downloadBytes(lastBytes, `brainguard-report-${new Date().toISOString().slice(0, 10)}.pdf`);
+        toast(t("toast_exported"), "success");
       });
     }
   };

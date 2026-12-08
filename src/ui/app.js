@@ -121,33 +121,83 @@ function context() {
 }
 
 function render() {
+  const main = document.getElementById("main");
+
   if (locked) {
-    const view = lockScreen(context());
-    const main = document.getElementById("main");
-    main.innerHTML = view.html;
-    if (view.mount) view.mount(main);
+    try {
+      const view = lockScreen(context());
+      main.innerHTML = view.html;
+      if (view.mount) view.mount(main);
+    } catch {
+      main.innerHTML = `<!---->`;
+    }
     document.getElementById("pageTitle").textContent = t("lock_title");
     document.getElementById("pageSub").textContent = "";
     return;
   }
 
   const route = ROUTES.find((r) => r.id === current) || ROUTES[0];
-  const view = route.view(context());
-  const main = document.getElementById("main");
 
-  document.getElementById("pageTitle").textContent = t(route.titleKey);
-  document.getElementById("pageSub").textContent = t(route.subKey);
-  main.innerHTML = view.html;
-  if (view.mount) view.mount(main);
+  // A view that throws must not leave a blank screen: the whole point of a
+  // single-device health record is that the data is still readable when a
+  // render goes wrong.
+  try {
+    const view = route.view(context());
+    document.getElementById("pageTitle").textContent = t(route.titleKey);
+    document.getElementById("pageSub").textContent = t(route.subKey);
+    main.innerHTML = view.html;
+    if (view.mount) view.mount(main);
 
-  const streak = store.streak();
-  const pill = document.getElementById("streakPill");
-  if (pill) pill.textContent = streak === 0 ? t("t_streak_zero") : t("t_streak", { n: streak });
+    const streak = store.streak();
+    const pill = document.getElementById("streakPill");
+    if (pill) pill.textContent = streak === 0 ? t("t_streak_zero") : t("t_streak", { n: streak });
 
-  markNav();
-  document.title = `${t(route.titleKey)} · ${t("app_name")}`;
-  main.focus({ preventScroll: true });
-  window.scrollTo({ top: 0 });
+    markNav();
+    document.title = `${t(route.titleKey)} · ${t("app_name")}`;
+    announce(`${t(route.titleKey)}. ${t(route.subKey)}`);
+    main.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  } catch (error) {
+    renderError(main, route, error);
+  }
+}
+
+function renderError(main, route, error) {
+  const message = error && error.message ? error.message : "Unknown error";
+  main.innerHTML = `
+    <section class="card">
+      <div class="card-head"><div><h2>${esc(t("err_render_title"))}</h2><p>${esc(t("err_render_body"))}</p></div></div>
+      <div class="banner danger" style="margin-bottom:var(--s-4)">
+        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div><strong>${esc(route.id)}</strong> · ${esc(message)}</div>
+      </div>
+      <div style="display:flex;gap:var(--s-2);flex-wrap:wrap">
+        <button class="btn" type="button" id="errRetry">${esc(t("err_retry"))}</button>
+        <button class="btn ghost" type="button" id="errHome">${esc(t("nav_today"))}</button>
+        <button class="btn ghost" type="button" id="errExport">${esc(t("pv_export"))}</button>
+      </div>
+    </section>`;
+
+  main.querySelector("#errRetry").addEventListener("click", () => render());
+  main.querySelector("#errHome").addEventListener("click", () => go("today"));
+  main.querySelector("#errExport").addEventListener("click", () => {
+    const blob = new Blob([store.exportString()], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `brainguard-recovery-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  });
+
+  announce(t("err_render_title"));
+}
+
+function announce(text) {
+  const node = document.getElementById("routeAnnouncer");
+  if (node) node.textContent = text;
 }
 
 function go(id) {
@@ -407,11 +457,32 @@ function bindGlobal() {
     }
   });
 
-  document.getElementById("menuBtn").addEventListener("click", (event) => {
-    const sidebar = document.getElementById("sidebar");
-    const open = sidebar.classList.toggle("open");
-    event.currentTarget.setAttribute("aria-expanded", String(open));
+  const sidebar = document.getElementById("sidebar");
+  const menuButton = document.getElementById("menuBtn");
+  const scrim = document.getElementById("scrim");
+
+  function setDrawer(open) {
+    sidebar.classList.toggle("open", open);
+    document.body.classList.toggle("drawer-open", open);
+    menuButton.setAttribute("aria-expanded", String(open));
+    if (scrim) scrim.hidden = !open;
+  }
+
+  menuButton.addEventListener("click", () => {
+    setDrawer(!sidebar.classList.contains("open"));
   });
+
+  if (scrim) scrim.addEventListener("click", () => setDrawer(false));
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar.classList.contains("open")) {
+      setDrawer(false);
+      menuButton.focus();
+    }
+  });
+
+  // Closing the drawer after a navigation keeps the aria-expanded state honest.
+  window.addEventListener("hashchange", () => setDrawer(false));
 
   document.getElementById("themeBtn").addEventListener("click", cycleTheme);
 

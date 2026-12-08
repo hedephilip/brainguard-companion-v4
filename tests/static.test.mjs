@@ -114,3 +114,30 @@ test("modules do not touch the DOM at import time", () => {
     assert.equal(topLevelDom, false, `${file} reads the DOM at module scope`);
   }
 });
+
+test("the shell ships an error surface and a route announcer", () => {
+  const html = readFileSync(resolve(root, "index.html"), "utf8");
+  assert.ok(html.includes('id="routeAnnouncer"'), "route changes must be announced");
+  assert.ok(html.includes('id="scrim"'), "the drawer needs a dismissible backdrop");
+  assert.ok(html.includes('role="status"'), "a polite live region exists");
+});
+
+test("busy, toast and skeleton states are styled", () => {
+  const css = readFileSync(resolve(root, "src/styles/app.css"), "utf8");
+  for (const needle of [".spinner", ".toast.error", ".toast.success", ".skeleton", ".scrim", ".status-line"]) {
+    assert.ok(css.includes(needle), `missing style: ${needle}`);
+  }
+  const components = readFileSync(resolve(root, "src/ui/components.js"), "utf8");
+  assert.ok(components.includes("export function setBusy"));
+  assert.ok(components.includes('kind === "error" ? "assertive" : "polite"'), "errors must be announced assertively");
+});
+
+test("the report screen exposes every PDF option", () => {
+  const view = readFileSync(resolve(root, "src/ui/views-more.js"), "utf8");
+  for (const option of ["domains", "factors", "flags", "checks", "sensors"]) {
+    assert.ok(view.includes(`data-opt="${option}"`) || view.includes(`["${option}"`), `missing PDF option: ${option}`);
+  }
+  assert.ok(view.includes("buildClinicalReport"), "the view must use the shared builder");
+  assert.ok(view.includes("aria-live"), "generation status must be announced");
+  assert.ok(view.includes("setBusy"), "generation must show a busy state");
+});

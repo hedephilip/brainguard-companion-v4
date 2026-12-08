@@ -274,13 +274,49 @@ export function modal({ title, body, actions = [], onMount, closeLabel = "Close"
 
 let toastTimer = null;
 
-export function toast(message) {
+/* kind: "info" | "success" | "error". Errors are announced assertively and stay
+ * on screen longer, because a failure the user misses is worse than a slow one. */
+export function toast(message, kind = "info") {
   const node = document.getElementById("toast");
   if (!node) return;
   node.textContent = message;
-  node.classList.add("show");
+  node.setAttribute("aria-live", kind === "error" ? "assertive" : "polite");
+  node.className = `toast show ${kind}`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove("show"), 2400);
+  toastTimer = setTimeout(() => {
+    node.className = "toast";
+  }, kind === "error" ? 5000 : 2600);
+}
+
+/* Puts a button into a real busy state: disabled, aria-busy, and a spinner that
+ * replaces the label without collapsing the button width. */
+export function setBusy(button, busy, label) {
+  if (!button) return;
+  if (busy) {
+    if (!button.dataset.idleLabel) button.dataset.idleLabel = button.innerHTML;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${esc(label || "Working")}</span>`;
+  } else {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    if (button.dataset.idleLabel) {
+      button.innerHTML = button.dataset.idleLabel;
+      delete button.dataset.idleLabel;
+    }
+  }
+}
+
+export function skeleton(lines = 3) {
+  return `<div class="skeleton" aria-hidden="true">${Array.from({ length: lines })
+    .map((_, i) => `<span style="width:${[92, 78, 61][i % 3]}%"></span>`)
+    .join("")}</div>`;
+}
+
+/* A persistent inline status line for long actions (PDF generation), announced
+ * politely so it does not interrupt a screen reader mid-sentence. */
+export function statusLine(id, text, kind = "info") {
+  return `<p class="status-line ${kind}" id="${esc(id)}" role="status" aria-live="polite">${esc(text)}</p>`;
 }
 
 /* -------------------------------------------------------------- confirm */

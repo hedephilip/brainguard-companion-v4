@@ -224,8 +224,13 @@ export function buildClinicalReport({
   checks = [],
   fingerprint = "",
   ruleset = "",
-  generatedAt = new Date()
+  generatedAt = new Date(),
+  options = {}
 }) {
+  const opts = Object.assign(
+    { includeDomains: true, includeFactors: true, includeFlags: true, includeChecks: true, includeSensors: true },
+    options
+  );
   const doc = new Doc({
     title: t("rep_title"),
     footer: [t("app_name"), t("rep_not_medical"), fingerprint ? `${t("rep_fingerprint")}: ${fingerprint}` : ""]
@@ -253,36 +258,41 @@ export function buildClinicalReport({
   doc.space(6);
 
   /* Domains */
-  const domainLabels = { heart: t("d_heart"), sleep: t("d_sleep"), mind: t("d_mind"), senses: t("d_senses"), motion: t("d_motion") };
-  const domainRows = Object.keys(domainLabels).map((key) => {
-    const row = summary.domains ? summary.domains[key] : null;
-    const value = row && row.value != null ? Math.round(row.value) : "-";
-    const cover = row && row.coverage != null ? `${Math.round(row.coverage * 100)}%` : "-";
-    return [domainLabels[key], String(value), cover];
-  });
-  doc.heading(t("rep_domains"));
-  doc.table(
-    [{ label: t("t_domains"), weight: 2 }, { label: t("t_index"), weight: 1 }, { label: t("t_coverage"), weight: 1 }],
-    domainRows
-  );
+  if (opts.includeDomains) {
+    const domainLabels = { heart: t("d_heart"), sleep: t("d_sleep"), mind: t("d_mind"), senses: t("d_senses"), motion: t("d_motion") };
+    const domainRows = Object.keys(domainLabels).map((key) => {
+      const row = summary.domains ? summary.domains[key] : null;
+      const value = row && row.value != null ? Math.round(row.value) : "-";
+      const cover = row && row.coverage != null ? `${Math.round(row.coverage * 100)}%` : "-";
+      return [domainLabels[key], String(value), cover];
+    });
+    doc.heading(t("rep_domains"));
+    doc.table(
+      [{ label: t("t_domains"), weight: 2 }, { label: t("t_index"), weight: 1 }, { label: t("t_coverage"), weight: 1 }],
+      domainRows
+    );
+  }
 
   /* Factors */
-  const factorLabels = {
-    sleep: t("f_sleep"), stress: t("f_stress"), mood: t("f_mood"), move: t("f_move"), bp: t("f_bp"),
-    smoke: t("f_smoke"), alcohol: t("f_alcohol"), diet: t("f_diet"), connect: t("f_connect"),
-    hear: t("f_hear"), vision: t("f_vision"), mind: t("f_mind")
-  };
-  const factorRows = Object.keys(factorLabels).map((key) => {
-    const entry = summary.factors ? summary.factors[key] : null;
-    return [factorLabels[key], entry && entry.value != null ? String(entry.value) : "-", entry && entry.n ? String(entry.n) : "0"];
-  });
-  doc.heading(t("rep_factors"));
-  doc.table(
-    [{ label: t("t_factors"), weight: 2 }, { label: "0-100", weight: 1 }, { label: "n", weight: 1 }],
-    factorRows
-  );
+  if (opts.includeFactors) {
+    const factorLabels = {
+      sleep: t("f_sleep"), stress: t("f_stress"), mood: t("f_mood"), move: t("f_move"), bp: t("f_bp"),
+      smoke: t("f_smoke"), alcohol: t("f_alcohol"), diet: t("f_diet"), connect: t("f_connect"),
+      hear: t("f_hear"), vision: t("f_vision"), mind: t("f_mind")
+    };
+    const factorRows = Object.keys(factorLabels).map((key) => {
+      const entry = summary.factors ? summary.factors[key] : null;
+      return [factorLabels[key], entry && entry.value != null ? String(entry.value) : "-", entry && entry.n ? String(entry.n) : "0"];
+    });
+    doc.heading(t("rep_factors"));
+    doc.table(
+      [{ label: t("t_factors"), weight: 2 }, { label: "0-100", weight: 1 }, { label: "n", weight: 1 }],
+      factorRows
+    );
+  }
 
   /* Flags */
+  if (opts.includeFlags) {
   doc.heading(t("rep_flags"));
   if (!flags.length) {
     doc.line(t("check_reason_none"), { size: 9, colour: "0.3 0.33 0.35" });
@@ -302,9 +312,10 @@ export function buildClinicalReport({
     }
   }
   doc.space(4);
+  }
 
   /* Escalation checks */
-  if (checks.length) {
+  if (opts.includeChecks && checks.length) {
     doc.heading(t("rep_checks"));
     const rows = checks
       .slice(-6)
@@ -327,6 +338,7 @@ export function buildClinicalReport({
   }
 
   /* Sensors */
+  if (opts.includeSensors) {
   doc.heading(t("rep_sensors"));
   if (!sessions.length) {
     doc.line(t("sensor_none"), { size: 9, colour: "0.3 0.33 0.35" });
@@ -349,6 +361,7 @@ export function buildClinicalReport({
       rows
     );
     doc.line(t("tr_baseline_needed"), { size: 8, colour: "0.35 0.38 0.4" });
+  }
   }
 
   /* Reading notes */
