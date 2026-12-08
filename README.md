@@ -48,23 +48,89 @@ Each has a quality gate. A measurement that fails its gate (too few taps, too mu
 
 ---
 
-## Quick start
+## Live demo
+
+**https://raw.githack.com/hedephilip/brainguard-companion-v4/main/index.html**
+
+That URL serves the current `main` commit straight from the repository. It is a mirror,
+not a first-party host: the canonical deployment target is GitHub Pages, and the workflow
+in `.github/workflows/pages.yml` is ready to publish it.
+
+**To activate the canonical URL** (one step, needs repository admin — an Actions token
+cannot do it): Settings → Pages → Source: **GitHub Actions**. The next push to `main`
+deploys to `https://hedephilip.github.io/brainguard-companion-v4/`. The workflow currently
+fails at the "Configure Pages" step with `Resource not accessible by integration`, which
+is GitHub refusing to let a workflow create the Pages site on a repository that has never
+enabled it.
+
+---
+
+## Setup
+
+Requires Node 20 or newer. There is nothing to install: `package.json` declares no
+dependencies, and there is no build step, bundler or transpiler.
 
 ```bash
-npm test        # 105 tests, no dependencies
-npm run serve   # http://127.0.0.1:8765
-npm run verify  # asset existence, no remote references, no placeholders
+git clone https://github.com/hedephilip/brainguard-companion-v4.git
+cd brainguard-companion-v4
+npm run serve          # http://127.0.0.1:8765
 ```
 
-Requires Node 20 or newer. There is no install step: `package.json` declares no dependencies, and there is no build.
+Opening `index.html` from the filesystem will not work: ES modules and the service worker
+both need an origin.
 
-To try the interface with data in it, open `http://127.0.0.1:8765/` and run `__BG.seedDemo()` in the console — 28 days of synthetic logs, four check-ins and two cases. Clear it from the link that appears on Today.
+## Build
 
-### Deploying
+There is no build. The repository root is the deployable artefact:
 
-Any static host. Upload the repository root; `index.html` is the entry point. On GitHub Pages, enable Pages from the branch root and the app is live at `https://<user>.github.io/<repo>/`. The service worker registers only over HTTPS, so offline behaviour needs a real host or `localhost`.
+```text
+index.html  manifest.webmanifest  sw.js  src/  docs/
+```
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+`npm run verify` checks that every asset referenced by the shell exists, that no remote
+reference has crept in, and that no placeholder text survived. `npm test` runs the suite.
+
+## Test
+
+```bash
+npm test              # 110 tests across ten suites
+npm run test:watch
+npm run verify
+```
+
+## Deploy
+
+Any static host. Upload the paths listed under *Build* and point it at `index.html`.
+
+- **GitHub Pages** — enable Actions as the source (see *Live demo*), then push. The workflow
+  runs the tests, assembles `_site/`, and deploys.
+- **Netlify / Cloudflare Pages / Vercel** — build command: none; publish directory: the
+  repository root.
+- **Self-hosted** — any web server that serves `.webmanifest` as
+  `application/manifest+json` and `.js` as `text/javascript`, over HTTPS.
+
+`docs/DEPLOYMENT.md` has the recommended response headers, including a
+`connect-src 'none'` CSP that matches the app's actual behaviour.
+
+## Usage
+
+1. **First run** — pick a country (sets the emergency number), an age band, and any known
+   conditions. Nothing is sent anywhere; there is no account.
+2. **Daily log** — twelve factors, all optional. A saved entry updates the index, the
+   domain radar and the insight cards. Partial entries are fine and are labelled as such.
+3. **Check** — pick one of four presentations, answer, and get a level with its reasons.
+4. **Clinician report** — choose which sections the one-pager carries, generate, and the
+   PDF downloads. The footer carries a fingerprint you can compare between copies.
+5. **Clinic desk** — review cases, add a note, export a handover card.
+6. **Privacy** — consent per sensor, optional passphrase, export, import, trim, wipe.
+
+Keyboard: `Tab` moves through the interface, `Escape` closes any dialog or drawer, and the
+skip link jumps to the main content.
+
+### Trying it with data
+
+Open `/`, then run `__BG.seedDemo()` in the console for 28 days of synthetic logs, four
+check-ins and two cases. Clear it from the link on Today.
 
 ---
 
