@@ -1,0 +1,22 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Build and packaging artefacts
+dist/
+*.zip
+
+# Local captures and scratch output
+screens/
+tmp/
+*.local.json

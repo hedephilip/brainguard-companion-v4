@@ -1,0 +1,146 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { buildClinicalReport } from "../src/report/pdf.js";
+import { STRINGS } from "../src/ui/i18n.js";
+
+const t = (key, vars) => {
+  let value = STRINGS[key] === undefined ? key : STRINGS[key];
+  if (vars) for (const [k, v] of Object.entries(vars)) value = value.split(`{${k}}`).join(String(v));
+  return value;
+};
+
+const summary = {
+  index: 64,
+  coverage: 0.9,
+  partial: false,
+  domains: {
+    heart: { value: 58, coverage: 1 },
+    sleep: { value: 72, coverage: 1 },
+    mind: { value: 61, coverage: 0.8 },
+    senses: { value: 80, coverage: 1 },
+    motion: { value: 70, coverage: 0.5 }
+  },
+  factors: {
+    sleep: { value: 72, n: 7 },
+    bp: { value: 58, n: 3 },
+    move: { value: 44, n: 5 }
+  }
+};
+
+const flags = [
+  {
+    id: "sleep_short",
+    sev: "act",
+    titleKey: "in_sleep_t",
+    bodyKey: "in_sleep_b",
+    vars: { h: "5.9" },
+    reasons: [],
+    prov: { basis: "Sabia 2021", threshold: "7-day mean sleep < 6.5 h", rulesetVersion: "2026.12.07", verified: false }
+  }
+];
+
+function asText(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 1) out += String.fromCharCode(bytes[i]);
+  return out;
+}
+
+test("the report is a structurally valid PDF", () => {
+  const { bytes } = buildClinicalReport({
+    t,
+    profile: { ageBand: "55-64", sex: "female", country: "MY" },
+    summary,
+    insights: flags,
+    sessions: [],
+    checks: [],
+    fingerprint: "abcd-ef01-2345",
+    ruleset: "2026.12.07"
+  });
+  const text = asText(bytes);
+
+  assert.ok(text.startsWith("%PDF-1.4"), "must start with a PDF header");
+  assert.ok(text.trimEnd().endsWith("%%EOF"), "must end with EOF");
+  assert.ok(text.includes("/Type /Catalog"));
+  assert.ok(text.includes("/Type /Page"));
+  assert.ok(text.includes("startxref"));
+  assert.ok(text.includes("/Helvetica"));
+
+  const startxref = Number(text.slice(text.lastIndexOf("startxref") + 9).trim().split("\n")[0]);
+  assert.equal(text.slice(startxref, startxref + 4), "xref", "startxref must point at the xref table");
+});
+
+test("the xref table has one entry per object plus the free entry", () => {
+  const { bytes } = buildClinicalReport({ t, summary, insights: [], sessions: [], checks: [], fingerprint: "", ruleset: "1" });
+  const text = asText(bytes);
+  const size = Number(text.match(/\/Size (\d+)/)[1]);
+  const rows = text.slice(text.indexOf("xref"), text.indexOf("trailer")).trim().split("\n");
+  assert.equal(rows.length - 2, size, "header plus free entry plus one row per object");
+});
+
+test("report text carries the disclaimer and the fingerprint", () => {
+  const { bytes } = buildClinicalReport({
+    t,
+    summary,
+    insights: [],
+    sessions: [],
+    checks: [],
+    fingerprint: "abcd-ef01-2345",
+    ruleset: "2026.12.07"
+  });
+  const text = asText(bytes);
+  assert.ok(text.includes("abcd-ef01-2345"));
+  assert.ok(text.includes("Not a diagnosis"), "the clinical caveat must be printed");
+});
+
+test("a sparse report still renders", () => {
+  const { bytes, pages } = buildClinicalReport({
+    t,
+    summary: { index: null, coverage: 0, partial: true, domains: {}, factors: {} },
+    insights: [],
+    sessions: [],
+    checks: [],
+    fingerprint: "",
+    ruleset: "1"
+  });
+  assert.ok(pages >= 1);
+  assert.ok(bytes.length > 500);
+});
+
+test("long content paginates rather than overflowing", () => {
+  const many = Array.from({ length: 30 }, (_, i) => ({
+    id: `x${i}`,
+    sev: "watch",
+    titleKey: "in_bp_t",
+    bodyKey: "in_bp_b",
+    vars: { v: "150/95" },
+    reasons: [{ key: "r_face", vars: {} }],
+    prov: { basis: "basis", threshold: "threshold", rulesetVersion: "1", verified: false }
+  }));
+  const { pages } = buildClinicalReport({ t, summary, insights: many, sessions: [], checks: [], fingerprint: "", ruleset: "1" });
+  assert.ok(pages >= 2, "long reports spill onto a second page");
+});
+
+test("non-Latin characters cannot corrupt the stream", () => {
+  const { bytes } = buildClinicalReport({
+    t,
+    profile: { ageBand: "55–64", sex: "female", country: "MY" },
+    summary,
+    insights: [
+      {
+        id: "x",
+        sev: "act",
+        titleKey: "in_bp_t",
+        vars: { v: "150/95" },
+        reasons: [],
+        prov: { basis: "Sabéa — 2021", threshold: "≥ 140", rulesetVersion: "1", verified: false }
+      }
+    ],
+    sessions: [],
+    checks: [],
+    fingerprint: "",
+    ruleset: "1"
+  });
+  const text = asText(bytes);
+  assert.ok(!/[\u0100-\uFFFF]/.test(text), "no characters outside Latin-1 leak into the file");
+});

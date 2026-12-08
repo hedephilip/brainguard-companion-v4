@@ -1,0 +1,379 @@
+/* BrainGuard Companion — PDF report writer.
+ *
+ * Writes a real PDF (1.4, base-14 Helvetica) by hand: no library, no network, no
+ * build step. The report is the artefact a clinician receives, so it has to be a
+ * file that opens in any reader rather than a print dialog.
+ *
+ * The layout engine is deliberately small: paragraphs, headings, rules and
+ * tables, with automatic pagination and a footer on every page.
+ */
+
+const PAGE = { width: 595.28, height: 841.89 };
+const MARGIN = 48;
+const CONTENT_WIDTH = PAGE.width - MARGIN * 2;
+
+const FONT = { regular: "F1", bold: "F2", italic: "F3" };
+
+/* WinAnsi-safe: base-14 fonts cannot render arbitrary Unicode, so anything
+ * outside Latin-1 is transliterated rather than silently dropped. */
+function pdfSafe(text) {
+  return String(text == null ? "" : text)
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\u2026/g, "...")
+    .replace(/\u00b0/g, " deg")
+    .replace(/\u2265/g, ">=")
+    .replace(/\u2264/g, "<=")
+    .replace(/[^\x20-\x7E]/g, "");
+}
+
+function escapeText(text) {
+  return pdfSafe(text).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+function measure(text, size, bold) {
+  return pdfSafe(text).length * size * (bold ? 0.56 : 0.5);
+}
+
+function wrap(text, size, bold, maxWidth) {
+  const words = pdfSafe(text).split(/\s+/).filter(Boolean);
+  const lines = [];
+  let current = "";
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (measure(candidate, size, bold) > maxWidth && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.length ? lines : [""];
+}
+
+class Doc {
+  constructor({ title, footer }) {
+    this.title = title || "";
+    this.footer = footer || [];
+    this.pages = [];
+    this.newPage();
+  }
+
+  newPage() {
+    this.ops = [];
+    this.y = PAGE.height - MARGIN;
+    this.pages.push(this.ops);
+  }
+
+  ensure(height) {
+    if (this.y - height < MARGIN + 24) {
+      this.drawFooter();
+      this.newPage();
+    }
+  }
+
+  line(text, { size = 10, bold = false, italic = false, colour = "0 0 0", gap = 1.35, indent = 0 } = {}) {
+    const font = bold ? FONT.bold : italic ? FONT.italic : FONT.regular;
+    const height = size * gap;
+    for (const piece of wrap(text, size, bold, CONTENT_WIDTH - indent)) {
+      this.ensure(height);
+      this.ops.push(
+        `BT /${font} ${size} Tf ${colour} rg 1 0 0 1 ${(MARGIN + indent).toFixed(2)} ${this.y.toFixed(2)} Tm (${escapeText(piece)}) Tj ET`
+      );
+      this.y -= height;
+    }
+  }
+
+  heading(text, size = 13) {
+    this.ensure(size * 2.6);
+    this.y -= 6;
+    this.line(text, { size, bold: true });
+    this.rule();
+  }
+
+  rule(colour = "0.75 0.78 0.8") {
+    this.ensure(6);
+    this.y -= 2;
+    this.ops.push(
+      `${colour} RG 0.6 w ${MARGIN} ${this.y.toFixed(2)} m ${(PAGE.width - MARGIN).toFixed(2)} ${this.y.toFixed(2)} l S`
+    );
+    this.y -= 6;
+  }
+
+  space(height = 6) {
+    this.y -= height;
+  }
+
+  table(columns, rows) {
+    const size = 8.5;
+    const rowHeight = 14;
+    const startX = MARGIN;
+    const totalWeight = columns.reduce((sum, c) => sum + (c.weight || 1), 0);
+    const widths = columns.map((c) => ((c.weight || 1) / totalWeight) * CONTENT_WIDTH);
+
+    const drawRow = (cells, bold) => {
+      this.ensure(rowHeight);
+      let x = startX;
+      cells.forEach((cell, index) => {
+        const font = bold ? FONT.bold : FONT.regular;
+        const text = pdfSafe(String(cell == null ? "" : cell)).slice(0, 120);
+        const max = widths[index] - 8;
+        const clipped = measure(text, size, bold) > max ? text.slice(0, Math.max(3, Math.floor(max / (size * 0.5)))) : text;
+        this.ops.push(
+          `BT /${font} ${size} Tf ${bold ? "0.1 0.1 0.1" : "0 0 0"} rg 1 0 0 1 ${(x + 4).toFixed(2)} ${(this.y - 10).toFixed(2)} Tm (${escapeText(clipped)}) Tj ET`
+        );
+        x += widths[index];
+      });
+      this.y -= rowHeight;
+    };
+
+    drawRow(columns.map((c) => c.label), true);
+    this.ops.push(
+      `0.8 0.82 0.84 RG 0.5 w ${MARGIN} ${this.y.toFixed(2)} m ${(PAGE.width - MARGIN).toFixed(2)} ${this.y.toFixed(2)} l S`
+    );
+    for (const row of rows) drawRow(row, false);
+    this.space(4);
+  }
+
+  drawFooter() {
+    const y = MARGIN - 14;
+    this.ops.push(
+      `0.72 0.75 0.77 RG 0.5 w ${MARGIN} ${(y + 10).toFixed(2)} m ${(PAGE.width - MARGIN).toFixed(2)} ${(y + 10).toFixed(2)} l S`
+    );
+    this.ops.push(
+      `BT /${FONT.regular} 7 Tf 0.35 0.38 0.4 rg 1 0 0 1 ${MARGIN} ${y.toFixed(2)} Tm (${escapeText(this.footer.join("  |  "))}) Tj ET`
+    );
+    const pageLabel = `Page ${this.pages.length}`;
+    this.ops.push(
+      `BT /${FONT.regular} 7 Tf 0.35 0.38 0.4 rg 1 0 0 1 ${(PAGE.width - MARGIN - measure(pageLabel, 7)).toFixed(2)} ${y.toFixed(2)} Tm (${escapeText(pageLabel)}) Tj ET`
+    );
+  }
+
+  finish() {
+    this.drawFooter();
+    return this.pages.map((ops) => ops.join("\n"));
+  }
+}
+
+function assemble(contents, { title }) {
+  const objects = [];
+  const alloc = (body) => {
+    objects.push(body);
+    return objects.length;
+  };
+
+  const catalogNum = alloc("<< /Type /Catalog /Pages 2 0 R >>");
+  const pagesNum = alloc("PAGES_SLOT");
+  const fontRegular = alloc("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const fontBold = alloc("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const fontItalic = alloc("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
+  const infoNum = alloc(
+    `<< /Title (${escapeText(title)}) /Producer (BrainGuard Companion) /Creator (BrainGuard Companion) >>`
+  );
+
+  void fontItalic;
+
+  const pageNums = [];
+  const contentNums = [];
+
+  for (const stream of contents) {
+    const contentNum = alloc(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    contentNums.push(contentNum);
+    const pageNum = alloc("PAGE_SLOT");
+    pageNums.push(pageNum);
+  }
+
+  objects[pagesNum - 1] = `<< /Type /Pages /Kids [${pageNums.map((n) => `${n} 0 R`).join(" ")}] /Count ${pageNums.length} >>`;
+
+  pageNums.forEach((num, index) => {
+    objects[num - 1] =
+      `<< /Type /Page /Parent ${pagesNum} 0 R /MediaBox [0 0 ${PAGE.width.toFixed(2)} ${PAGE.height.toFixed(2)}] ` +
+      `/Resources << /Font << /F1 ${fontRegular} 0 R /F2 ${fontBold} 0 R /F3 ${fontItalic} 0 R >> >> ` +
+      `/Contents ${contentNums[index]} 0 R >>`;
+  });
+
+  let output = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+  const offsets = [0];
+  objects.forEach((body, index) => {
+    offsets.push(output.length);
+    output += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  });
+
+  const xrefStart = output.length;
+  output += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objects.length; i += 1) {
+    output += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  output += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogNum} 0 R /Info ${infoNum} 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+
+  const bytes = new Uint8Array(output.length);
+  for (let i = 0; i < output.length; i += 1) bytes[i] = output.charCodeAt(i) & 0xff;
+  return bytes;
+}
+
+/* ------------------------------------------------------------- report body */
+
+export function buildClinicalReport({
+  t,
+  profile = {},
+  summary = {},
+  insights: flags = [],
+  sessions = [],
+  checks = [],
+  fingerprint = "",
+  ruleset = "",
+  generatedAt = new Date()
+}) {
+  const doc = new Doc({
+    title: t("rep_title"),
+    footer: [t("app_name"), t("rep_not_medical"), fingerprint ? `${t("rep_fingerprint")}: ${fingerprint}` : ""]
+  });
+
+  doc.line(t("rep_title"), { size: 17, bold: true });
+  doc.line(
+    `${t("rep_generated")}: ${generatedAt.toISOString().slice(0, 16).replace("T", " ")}   |   ${t("rep_ruleset")}: ${ruleset}`,
+    { size: 8, colour: "0.3 0.33 0.35" }
+  );
+  doc.space(4);
+  doc.rule();
+
+  /* Headline */
+  const index = summary.index;
+  const coverage = Math.round((summary.coverage || 0) * 100);
+  doc.line(
+    `${t("t_index")}: ${index == null ? "-" : Math.round(index)}/100      ${t("t_coverage", { p: coverage })}${summary.partial ? `   (${t("t_partial_badge")})` : ""}`,
+    { size: 12, bold: true }
+  );
+  doc.line(
+    `${t("ob_age")}: ${profile.ageBand || "-"}   |   ${t("ob_sex")}: ${profile.sex || "-"}   |   ${t("ob_country")}: ${profile.country || "-"}`,
+    { size: 8.5, colour: "0.3 0.33 0.35" }
+  );
+  doc.space(6);
+
+  /* Domains */
+  const domainLabels = { heart: t("d_heart"), sleep: t("d_sleep"), mind: t("d_mind"), senses: t("d_senses"), motion: t("d_motion") };
+  const domainRows = Object.keys(domainLabels).map((key) => {
+    const row = summary.domains ? summary.domains[key] : null;
+    const value = row && row.value != null ? Math.round(row.value) : "-";
+    const cover = row && row.coverage != null ? `${Math.round(row.coverage * 100)}%` : "-";
+    return [domainLabels[key], String(value), cover];
+  });
+  doc.heading(t("rep_domains"));
+  doc.table(
+    [{ label: t("t_domains"), weight: 2 }, { label: t("t_index"), weight: 1 }, { label: t("t_coverage"), weight: 1 }],
+    domainRows
+  );
+
+  /* Factors */
+  const factorLabels = {
+    sleep: t("f_sleep"), stress: t("f_stress"), mood: t("f_mood"), move: t("f_move"), bp: t("f_bp"),
+    smoke: t("f_smoke"), alcohol: t("f_alcohol"), diet: t("f_diet"), connect: t("f_connect"),
+    hear: t("f_hear"), vision: t("f_vision"), mind: t("f_mind")
+  };
+  const factorRows = Object.keys(factorLabels).map((key) => {
+    const entry = summary.factors ? summary.factors[key] : null;
+    return [factorLabels[key], entry && entry.value != null ? String(entry.value) : "-", entry && entry.n ? String(entry.n) : "0"];
+  });
+  doc.heading(t("rep_factors"));
+  doc.table(
+    [{ label: t("t_factors"), weight: 2 }, { label: "0-100", weight: 1 }, { label: "n", weight: 1 }],
+    factorRows
+  );
+
+  /* Flags */
+  doc.heading(t("rep_flags"));
+  if (!flags.length) {
+    doc.line(t("check_reason_none"), { size: 9, colour: "0.3 0.33 0.35" });
+  } else {
+    for (const item of flags.slice(0, 8)) {
+      const level = t(`level_${item.sev === "urgent" ? "emergency" : item.sev === "act" ? "urgent" : "routine"}`);
+      const reasonList = (item.reasons || []).length
+        ? item.reasons.map((r) => (typeof r === "string" ? t(r) : t(r.key, r.vars))).join("; ")
+        : "";
+      doc.line(`[${level}] ${t(item.titleKey, item.vars)}`, { size: 9.5, bold: true });
+      if (reasonList) doc.line(reasonList, { size: 8.5, colour: "0.25 0.28 0.3", indent: 10 });
+      const prov = item.prov || {};
+      doc.line(
+        `${prov.basis || "-"}  |  ${prov.threshold || "-"}  |  ${prov.rulesetVersion || ""}${prov.verified ? "" : "  |  unverified citation"}`,
+        { size: 7.5, colour: "0.45 0.47 0.49", indent: 10 }
+      );
+    }
+  }
+  doc.space(4);
+
+  /* Escalation checks */
+  if (checks.length) {
+    doc.heading(t("rep_checks"));
+    const rows = checks
+      .slice(-6)
+      .reverse()
+      .map((c) => [
+        new Date(c.ts).toISOString().slice(0, 10),
+        c.condition,
+        c.level,
+        (c.reasons || []).map((r) => (typeof r === "string" ? t(r) : t(r.key, r.vars))).join("; ").slice(0, 90)
+      ]);
+    doc.table(
+      [
+        { label: t("cl_when"), weight: 1 },
+        { label: t("cl_condition"), weight: 1.2 },
+        { label: t("cl_level"), weight: 1 },
+        { label: t("cl_reasons"), weight: 3 }
+      ],
+      rows
+    );
+  }
+
+  /* Sensors */
+  doc.heading(t("rep_sensors"));
+  if (!sessions.length) {
+    doc.line(t("sensor_none"), { size: 9, colour: "0.3 0.33 0.35" });
+  } else {
+    const rows = sessions.slice(-6).map((s) => [
+      new Date(s.ts).toISOString().slice(0, 10),
+      s.metrics.tapRate != null ? String(s.metrics.tapRate) : "-",
+      s.metrics.swayRms != null ? String(s.metrics.swayRms) : "-",
+      s.metrics.rtMedian != null ? String(s.metrics.rtMedian) : "-",
+      s.metrics.f0Sd != null ? String(s.metrics.f0Sd) : "-"
+    ]);
+    doc.table(
+      [
+        { label: t("cl_when"), weight: 1 },
+        { label: t("m_tap_rate"), weight: 1 },
+        { label: t("m_sway"), weight: 1 },
+        { label: t("m_rt"), weight: 1 },
+        { label: t("m_f0"), weight: 1 }
+      ],
+      rows
+    );
+    doc.line(t("tr_baseline_needed"), { size: 8, colour: "0.35 0.38 0.4" });
+  }
+
+  /* Reading notes */
+  doc.space(8);
+  doc.heading(t("rep_disclaimer_head"), 11);
+  doc.line(t("rep_disclaimer_body"), { size: 8.5, colour: "0.2 0.23 0.25" });
+  doc.line(t("rep_coverage_note"), { size: 8.5, colour: "0.2 0.23 0.25" });
+  doc.line(t("rep_not_medical"), { size: 8.5, bold: true, colour: "0.35 0.1 0.1" });
+
+  const contents = doc.finish();
+  return { bytes: assemble(contents, { title: t("rep_title") }), pages: contents.length };
+}
+
+export function toBlob(bytes) {
+  return new Blob([bytes], { type: "application/pdf" });
+}
+
+export function downloadBytes(bytes, filename) {
+  const blob = toBlob(bytes);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}

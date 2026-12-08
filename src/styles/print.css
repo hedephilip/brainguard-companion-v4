@@ -1,0 +1,129 @@
+/* BrainGuard Companion — print.
+ *
+ * Only the report view is meant to be printed. Everything else is interface.
+ * The palette is flattened so a clinician receives ink on paper, not a dark theme.
+ */
+
+@page {
+  size: A4 portrait;
+  margin: 18mm 16mm 16mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body {
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  .sidebar,
+  .topbar,
+  .tabbar,
+  .foot,
+  .toast,
+  #modalRoot,
+  .no-print,
+  .skip-link,
+  .sprite {
+    display: none !important;
+  }
+
+  .app {
+    display: block;
+  }
+
+  .content {
+    padding: 0;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .card {
+    border: 1px solid #b9c6d0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    padding: 10pt 12pt !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .card + .card {
+    margin-top: 8pt;
+  }
+
+  .insight {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #fff !important;
+    border: 1px solid #b9c6d0 !important;
+    border-left-width: 3pt !important;
+  }
+
+  .insight[data-sev="urgent"] { border-left-color: #7a1610 !important; }
+  .insight[data-sev="act"] { border-left-color: #6b4500 !important; }
+  .insight[data-sev="watch"] { border-left-color: #164a6b !important; }
+  .insight[data-sev="good"] { border-left-color: #14512f !important; }
+
+  .pill,
+  .chip {
+    border: 1px solid #b9c6d0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .bar {
+    background: #e6ecf1 !important;
+    border: 1px solid #b9c6d0;
+  }
+
+  .bar > i {
+    background: #2f5d5d !important;
+  }
+
+  table {
+    font-size: 9pt;
+  }
+
+  th {
+    background: #f2f5f7 !important;
+    color: #000 !important;
+  }
+
+  a {
+    color: #000 !important;
+    text-decoration: none;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 8pt;
+  }
+
+  .page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  h1 {
+    font-size: 16pt !important;
+  }
+
+  h2,
+  h3 {
+    font-size: 11pt !important;
+  }
+
+  .metric .num,
+  .ring-wrap .ring-label .num {
+    color: #000 !important;
+  }
+}
