@@ -1534,3 +1534,27 @@ body.drawer-open {
     border-top: 1px solid var(--line);
   }
 }
+
+/* Screen shows the app; paper shows the report. The print-only block carries the
+ * summary that would otherwise sit behind the builder controls. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  .print-only {
+    display: block !important;
+  }
+
+  /* Belt and braces: even if a view forgets .no-print, interactive furniture
+   * never reaches paper. */
+  fieldset,
+  .sticky-actions,
+  .status-line,
+  .option-row,
+  .btn,
+  .icon-btn,
+  .segmented {
+    display: none !important;
+  }
+}
