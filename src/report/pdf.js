@@ -377,3 +377,6 @@ export function downloadBytes(bytes, filename) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+
+/* Exported so the submission builder can reuse the same layout engine. */
+export { Doc, assemble };
