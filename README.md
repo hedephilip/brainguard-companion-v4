@@ -50,7 +50,7 @@ Each has a quality gate. A measurement that fails its gate (too few taps, too mu
 
 ## Live demo
 
-**https://raw.githack.com/hedephilip/brainguard-companion-v4/main/index.html**
+**https://raw.githack.com/hedephilip/brainguard-companion-v4/main/index.html?v=4.0.2**
 
 That URL serves the current `main` commit straight from the repository. It is a mirror,
 not a first-party host: the canonical deployment target is GitHub Pages, and the workflow
