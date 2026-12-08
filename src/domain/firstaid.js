@@ -27,6 +27,11 @@ export const FIRST_AID = [
     steps: ["fa_choking_1", "fa_choking_2", "fa_choking_3", "fa_choking_4"]
   },
   {
+    id: "choking_infant",
+    titleKey: "fa_choking_i_t",
+    steps: ["fa_choking_i_1", "fa_choking_i_2", "fa_choking_i_3", "fa_choking_i_4"]
+  },
+  {
     id: "seizure",
     titleKey: "fa_seizure_t",
     steps: ["fa_seizure_1", "fa_seizure_2", "fa_seizure_3", "fa_seizure_4"]

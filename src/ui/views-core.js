@@ -331,6 +331,10 @@ export function log(ctx) {
               ${numericField(NUMERIC_FIELDS[2], entry.bpSys)}
               ${numericField(NUMERIC_FIELDS[3], entry.bpDia)}
             </div>
+            ${selectField(
+              { id: "bpSymptoms", label: "q_bp_symptoms", options: [["no", "bp_no_symptoms"], ["yes", "bp_has_symptoms"]] },
+              entry.bpSymptoms
+            )}
             <div class="grid-2">
               ${selectField(SELECT_FIELDS[0], entry.smoke)}
               ${selectField(SELECT_FIELDS[1], entry.alcohol)}

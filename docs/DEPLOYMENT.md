@@ -54,7 +54,7 @@ The fetch handler is network-first with a cache fallback, so an online user alwa
 ## Verification before publishing
 
 ```bash
-npm test          # 104 tests
+npm test          # 105 tests
 npm run verify    # every referenced asset exists, no remote calls, no placeholders
 ```
 

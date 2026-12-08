@@ -69,7 +69,9 @@ export function evaluateStroke(answers = {}) {
   if (fastCount >= 1) level = "emergency";
   if (!Number.isNaN(bp) && bp >= 180) {
     reasons.push(reason("r_bp_high", { v: bp }));
-    if (face) level = "emergency";
+    // AHA: >180/120 with any neurological symptom needs an ambulance. Checking
+    // facial droop alone missed arm and speech presentations.
+    if (fastCount >= 1 || face) level = "emergency";
     else if (level === "routine") level = "urgent";
   }
 
@@ -103,8 +105,11 @@ export function evaluateCardiac(answers = {}) {
 
   const features = [chest, radiate, sweat, breathless, nausea].filter(Boolean).length;
   let level = "routine";
-  if (chest && (radiate || sweat || breathless)) level = "emergency";
-  else if (chest) level = "urgent";
+  // AHA: call emergency services for chest discomfort lasting more than a few
+  // minutes, or that goes away and returns. Chest pain alone is therefore an
+  // emergency — waiting for a second feature under-triages the commonest
+  // presentation of a heart attack.
+  if (chest) level = "emergency";
   else if (features >= 2) level = "urgent";
 
   return {
@@ -139,8 +144,14 @@ export function evaluateNeonatal(answers = {}) {
     reasons.push(reason("r_first_day"));
   } else if (drowsy && jaundice) {
     level = "emergency";
-  } else if (fever) {
+  } else if (fever && knownAge && ageDays <= 28) {
+    // NICE NG143: fever >= 38 C under 3 months needs urgent assessment.
     level = "emergency";
+  } else if (fever && !knownAge) {
+    // Without an age the baby may not be a newborn at all; ask for assessment
+    // rather than manufacturing a newborn emergency from a blank field.
+    level = "urgent";
+    reasons.push(reason("r_fever_unknown_age"));
   } else if (jaundice && poorFeeding) {
     level = "urgent";
   } else if (jaundice) {
@@ -180,7 +191,8 @@ export function evaluateDiabetes(answers = {}) {
   const symptoms = [thirst, urination, weightLoss].filter(Boolean).length;
   let level = "routine";
 
-  if (drowsy || vomiting || (knownSugar && sugar >= 16)) level = "emergency";
+  // ADA/EASD 2024: the DKA screening threshold is 250 mg/dL = 13.9 mmol/L.
+  if (drowsy || vomiting || (knownSugar && sugar >= 13.9)) level = "emergency";
   else if (knownSugar && sugar >= 11.1) level = "urgent";
   else if (symptoms >= 2) level = "urgent";
 

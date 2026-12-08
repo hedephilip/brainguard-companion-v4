@@ -161,12 +161,13 @@ export function insights(context) {
     const sys = Number(bp.value);
     const dia = Number(row.bpDia || 0);
     if (sys >= 180 || dia >= 120) {
+      // AHA separates the two pathways: >180/120 with symptoms is an ambulance,
+      // without symptoms it is severe hypertension needing prompt review.
+      const symptomatic = row.bpSymptoms === "yes";
       out.push({
         id: "bp_crisis",
         sev: "urgent",
-        domain: "heart",
-        titleKey: "in_bp_t",
-        bodyKey: "in_bp_b",
+        bodyKey: symptomatic ? "in_bp_b" : "in_bp_b_calm",
         vars: { v: `${sys}/${dia}` },
         drivers: [{ key: "bp", dir: -1 }],
         n: recent.length,

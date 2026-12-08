@@ -98,7 +98,8 @@ function coerceLog(entry) {
     vision: ["no", "some", "yes"],
     dietVeg: ["never", "once", "twice"],
     dietFried: ["never", "once", "twice"],
-    dietSalt: ["never", "once", "twice"]
+    dietSalt: ["never", "once", "twice"],
+    bpSymptoms: ["no", "yes"]
   };
   const out = {};
   for (const key of numeric) {

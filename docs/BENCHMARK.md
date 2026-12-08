@@ -31,7 +31,7 @@ The comparison is qualitative on purpose. Published user numbers and pricing for
 
 ## Where this product is genuinely weaker
 
-1. **No evidence base of its own.** Every competitor above can point at *something*. This has 104 tests and zero validation studies.
+1. **No evidence base of its own.** Every competitor above can point at *something*. This has 105 tests and zero validation studies.
 2. **No engagement loop.** A streak and a weekly plan. No notifications when closed, no social layer, no content. Retention will be worse than a product built around novelty.
 3. **No clinician workflow.** No patient list across devices, no scheduling, no billing, no integration with a practice system.
 4. **No regulatory position.** Not registered anywhere, not classified anywhere.

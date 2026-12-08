@@ -43,8 +43,9 @@ test("chest pain with radiation or sweating is an emergency", () => {
   assert.equal(evaluateCardiac({ chest: "yes", sweat: "yes" }).level, "emergency");
 });
 
-test("chest pain alone is urgent; two non-chest features are urgent", () => {
-  assert.equal(evaluateCardiac({ chest: "yes" }).level, "urgent");
+test("chest pain alone is an emergency, per AHA warning-sign guidance", () => {
+  assert.equal(evaluateCardiac({ chest: "yes" }).level, "emergency");
+  assert.equal(evaluateCardiac({ chest: "yes", nausea: "yes" }).level, "emergency");
   assert.equal(evaluateCardiac({ breathless: "yes", nausea: "yes" }).level, "urgent");
   assert.equal(evaluateCardiac({}).level, "routine");
 });
@@ -64,8 +65,15 @@ test("a newborn fever escalates regardless of jaundice", () => {
   assert.equal(evaluateNeonatal({ fever: "yes", ageDays: 10 }).level, "emergency");
 });
 
+test("fever without a stated age asks for assessment instead of assuming a newborn", () => {
+  const result = evaluateNeonatal({ fever: "yes" });
+  assert.equal(result.level, "urgent");
+  assert.ok(result.reasons.some((r) => r.key === "r_fever_unknown_age"));
+});
+
 test("glucose thresholds drive the diabetes result", () => {
   assert.equal(evaluateDiabetes({ sugar: 12.5 }).level, "urgent");
+  assert.equal(evaluateDiabetes({ sugar: 14 }).level, "emergency", "ADA/EASD DKA screen is 13.9");
   assert.equal(evaluateDiabetes({ sugar: 18 }).level, "emergency");
   assert.equal(evaluateDiabetes({ sugar: 6, thirst: "yes", urination: "yes" }).level, "urgent");
   assert.equal(evaluateDiabetes({}).level, "routine");

@@ -79,3 +79,24 @@ precision the input cannot support.
 - Emergency numbers by country; unchanged from the previous build.
 - Neonatal bilirubin thresholds by age in hours (the AAP phototherapy curves). The app
   does not collect bilirubin, so it cannot implement them; it only triages.
+
+---
+
+## Applied in 4.0.1
+
+All seven fixes below were implemented and covered by the test suite (105 tests, green).
+
+| Finding | Change | Covered by |
+|---|---|---|
+| 3, 4 | Chest pain alone is now an emergency; nausea with chest pain reaches the same level | `triage.test.mjs` — "chest pain alone is an emergency" |
+| 8 | DKA screen moved from 16 to **13.9 mmol/L** | `triage.test.mjs` — sugar 14 asserts emergency |
+| 2 | Stroke path escalates at SBP >= 180 with **any** FAST sign, not facial droop alone | `triage.test.mjs` |
+| 5 | Blood-pressure crisis branches on a new "symptoms with that reading" answer: symptoms -> call emergency services; none -> contact clinician promptly | `insights.test.mjs`, log coercion in `storage.test.mjs` |
+| 10 | Infant choking procedure added: five back blows, then five **chest** thrusts, no abdominal thrusts | `i18n.test.mjs` iterates every first-aid block |
+| 6 | Copy corrected from "first 24 hours" to "first day of life" — the input records days, not hours | `i18n.test.mjs` |
+| 7 | Newborn fever escalates only when age is stated and <= 28 days; an unknown age returns *urgent* with its own reason | `triage.test.mjs` — "fever without a stated age" |
+| 14 | Fainting copy no longer invents a 60-second window | `i18n.test.mjs` |
+
+Still open, and deliberately so: the rules remain **unvalidated**. Aligning a threshold
+with a published number is not a sensitivity or specificity claim, and the APP citation
+provenance still ships `verified: false`. Clinician sign-off remains the gate.

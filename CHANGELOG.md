@@ -1,5 +1,27 @@
 # Changelog
 
+## 4.0.1 — 2026-12-08
+
+Threshold corrections after reviewing all 15 triage, first-aid and blood-pressure rules
+against AHA, AAP 2022, ADA/EASD 2024 and Red Cross guidance. See
+`docs/CLINICAL-REVIEW.md`.
+
+- **Chest pain alone is now an emergency.** The previous rule waited for radiation,
+  sweating or breathlessness and sent uncomplicated chest pain to "same day", which
+  under-triaged the commonest presentation of a heart attack. Nausea now reaches the
+  same level.
+- **DKA screening threshold corrected** from 16 to 13.9 mmol/L, matching ADA/EASD 2024.
+- **Stroke blood pressure** escalates with any FAST sign, not facial droop alone.
+- **Blood-pressure crisis branches on symptoms.** The log gained one optional question;
+  with symptoms the card says call emergency services, without them it says contact a
+  clinician promptly. Previously both read the same.
+- **Infant choking added** — five back blows then five chest thrusts, explicitly not
+  abdominal thrusts.
+- **Newborn fever** requires a stated age of 28 days or less; an unknown age returns
+  urgent with its own reason instead of manufacturing a newborn emergency.
+- **Copy corrections**: "first day of life" instead of "first 24 hours" (the input is in
+  days), and fainting no longer claims a 60-second recovery window that no guidance
+  supports.
 ## 4.0.0 — 2026-12-08
 
 A ground-up rewrite of the 3.x prototype. The scoring model was carried over and

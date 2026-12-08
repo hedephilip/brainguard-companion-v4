@@ -25,7 +25,7 @@ index.html
 
 ## Layering rules
 
-**`core` and `domain` never touch the DOM.** They are importable in Node, which is why 104 tests run without a browser or a headless harness. `tests/static.test.mjs` asserts that no module-scope `document.` assignment exists in those folders.
+**`core` and `domain` never touch the DOM.** They are importable in Node, which is why 105 tests run without a browser or a headless harness. `tests/static.test.mjs` asserts that no module-scope `document.` assignment exists in those folders.
 
 **Views are pure functions of state.** Each returns `{ html, mount(root) }`. The router assigns `innerHTML` and then calls `mount`, so all event wiring happens after the nodes exist and no view holds a reference to a detached element.
 

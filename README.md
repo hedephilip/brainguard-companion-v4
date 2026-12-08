@@ -51,7 +51,7 @@ Each has a quality gate. A measurement that fails its gate (too few taps, too mu
 ## Quick start
 
 ```bash
-npm test        # 104 tests, no dependencies
+npm test        # 105 tests, no dependencies
 npm run serve   # http://127.0.0.1:8765
 npm run verify  # asset existence, no remote references, no placeholders
 ```
@@ -129,7 +129,7 @@ src/sensors/index.js       tapping, voice, sway, reaction + pure statistics
 src/ui/                    i18n.js, components.js, views-core.js, views-check.js,
                            views-clinic.js, views-more.js, app.js
 src/styles/                tokens.css, app.css, print.css
-tests/                     104 tests across nine suites
+tests/                     105 tests across nine suites
 tools/                     serve.mjs, verify.mjs
 docs/                      architecture, security, clinical safety, accessibility,
                            deployment, benchmark
