@@ -35,6 +35,7 @@ let current = "today";
 let trendDays = 28;
 let locked = false;
 let reminderTimer = null;
+let firstPaint = true;
 
 /* ------------------------------------------------------------------ theme */
 
@@ -155,7 +156,10 @@ function render() {
     markNav();
     document.title = `${t(route.titleKey)} · ${t("app_name")}`;
     announce(`${t(route.titleKey)}. ${t(route.subKey)}`);
-    main.focus({ preventScroll: true });
+    // Focusing main on every render is correct after navigation, but at boot it
+    // would skip past the skip link, so the first paint leaves focus alone.
+    if (!firstPaint) main.focus({ preventScroll: true });
+    firstPaint = false;
     window.scrollTo({ top: 0 });
   } catch (error) {
     renderError(main, route, error);

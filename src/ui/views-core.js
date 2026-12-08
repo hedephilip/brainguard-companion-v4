@@ -69,7 +69,9 @@ export function today(ctx) {
   const logs = ctx.store.lastNDays(28);
   const sessions = ctx.store.sessions();
   const flags = insights({ logs, sessions, today: dayKey(Date.now()) });
-  const plan = doc.plan;
+  const plan = doc.plan && doc.plan.weekStart === weekStartKey(dayKey(Date.now()))
+    ? doc.plan
+    : buildPlan({ logs, sessions, today: dayKey(Date.now()) }, doc.plan);
   const streak = ctx.store.streak();
   const diff = diffSummary(doc.lastVisit, summary);
   const stats = ctx.store.stats();
@@ -83,7 +85,7 @@ export function today(ctx) {
                ? esc(t("not_enough"))
                : diff.indexDelta === 0
                ? esc(t("t_index_same"))
-               : esc(t(diff.indexDelta > 0 ? "t_index_up" : "t_index_down", { d: Math.abs(diff.indexDelta) }))
+               : esc(t(diff.indexDelta > 0 ? "t_index_up" : "t_index_down", { d: Math.abs(diff.indexDelta), u: Math.abs(diff.indexDelta) === 1 ? t("unit_point") : t("unit_points") }))
            }</p>
          </div>
          <div>
@@ -359,7 +361,7 @@ export function log(ctx) {
             <span class="err" role="alert">${esc(t("log_empty_error"))}</span>
           </div>
 
-          <div style="display:flex;gap:var(--s-2);flex-wrap:wrap">
+          <div class="sticky-actions" style="display:flex;gap:var(--s-2);flex-wrap:wrap">
             <button class="btn" type="submit">${esc(t("save"))}</button>
             <button class="btn ghost" type="button" id="logClear">${esc(t("cancel"))}</button>
           </div>
@@ -392,14 +394,16 @@ export function log(ctx) {
           const value = input.value.trim();
           if (value !== "") data[input.name] = input.type === "number" ? Number(value) : value;
         });
-        Object.assign(data, draft);
-        const meaningful = Object.entries(data).filter(([, v]) => v !== null && v !== undefined && v !== "");
+        // Draft carries the scale-button answers; DOM values must win for text and
+        // number inputs, otherwise a field that already had a value silently reverts.
+        const merged = Object.assign({}, draft, data);
+        const meaningful = Object.entries(merged).filter(([, v]) => v !== null && v !== undefined && v !== "");
         if (!meaningful.length) {
           error.hidden = false;
           return;
         }
         error.hidden = true;
-        ctx.store.upsertLog(todayKey, data);
+        ctx.store.upsertLog(todayKey, merged);
         ctx.store.setPlan(null);
         ctx.toast(t("log_saved"));
         ctx.go("today");

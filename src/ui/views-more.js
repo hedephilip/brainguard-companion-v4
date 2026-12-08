@@ -43,7 +43,7 @@ export function report(ctx) {
 
   return {
     html: `
-      <section class="card">
+      <section class="card no-print">
         <div class="card-head">
           <div><h2>${esc(t("rep_builder"))}</h2><p>${esc(t("rep_builder_sub"))}</p></div>
           ${summary.partial && summary.index != null ? pill(t("t_partial_badge"), "warn") : ""}
@@ -85,6 +85,16 @@ export function report(ctx) {
         <div style="margin-top:var(--s-4)">
           ${banner("danger", `<strong>${esc(t("rep_not_medical"))}</strong>`)}
         </div>
+      </section>
+
+      <section class="card print-only" aria-hidden="true">
+        <div class="card-head"><h2>${esc(t("rep_title"))}</h2><span class="tag">${esc(fmtDateTime(Date.now()))}</span></div>
+        <div class="dl">
+          <dt>${esc(t("t_index"))}</dt><dd>${summary.index == null ? "—" : Math.round(summary.index)} / 100</dd>
+          <dt>${esc(t("t_coverage", { p: Math.round(summary.coverage * 100) }))}</dt><dd>${Math.round(summary.coverage * 100)}%</dd>
+          <dt>${esc(t("rep_ruleset"))}</dt><dd>${esc(RULESET.version)}</dd>
+        </div>
+        <p style="margin-top:var(--s-3);font-size:var(--fs-12)">${esc(t("rep_not_medical"))}</p>
       </section>
 
       <section class="card">
@@ -136,9 +146,10 @@ export function report(ctx) {
       root.querySelector("#printBtn").addEventListener("click", () => window.print());
 
       async function generate() {
+        const startedAt = performance.now();
         setBusy(genBtn, true, t("rep_generating"));
         setStatus(t("rep_generating"), "");
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        await new Promise((resolve) => setTimeout(resolve, 16));
         try {
           const fresh = summarize(ctx.store.get(), dayKey(Date.now()));
           const fingerprint = await shortFingerprint(ctx.store.exportString());
@@ -169,6 +180,10 @@ export function report(ctx) {
           setStatus(`${t("rep_failed")} ${error && error.message ? error.message : ""}`.trim(), "error");
           toast(t("err_generic"), "error");
         } finally {
+          // Hold the busy state long enough to be perceivable, so the button does
+          // not flash between idle and done states.
+          const elapsed = performance.now() - startedAt;
+          if (elapsed < 450) await new Promise((resolve) => setTimeout(resolve, 450 - elapsed));
           setBusy(genBtn, false);
         }
       }
