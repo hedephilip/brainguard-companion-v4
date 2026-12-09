@@ -5,17 +5,18 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Publishing to the gh-pages branch needs only contents:write. Creating a Pages
+# site through actions/configure-pages needs repository admin, which the
+# workflow token never has, so that route fails with 403 on every run.
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -32,27 +33,19 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir -p _site
-          cp -r index.html manifest.webmanifest sw.js src _site/
+          cp -r index.html manifest.webmanifest sw.js LICENSE _site/
+          cp -r src _site/src
           cp -r docs _site/docs
           printf '' > _site/.nojekyll
 
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
-      - name: Upload the artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish to the gh-pages branch
+        run: |
+          cd _site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
