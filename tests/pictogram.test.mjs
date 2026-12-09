@@ -10,6 +10,7 @@ import {
   currentQuestion,
   isFinished,
   photoAcceptable,
+  cameraStatusKey,
   questionsFor,
   start,
   summary
@@ -149,4 +150,13 @@ test("only a small local image is accepted as photo evidence", () => {
   assert.equal(photoAcceptable("https://example.com/photo.jpg"), false);
   assert.equal(photoAcceptable("data:image/jpeg;base64," + "A".repeat(300000)), false);
   assert.equal(photoAcceptable(null), false);
+});
+
+test("a blocked or broken camera gets an accurate message, never a retry prompt", () => {
+  assert.equal(cameraStatusKey({ permission: "denied" }), "pc_camera_blocked");
+  assert.equal(cameraStatusKey({ errorName: "NotAllowedError" }), "pc_camera_blocked");
+  assert.equal(cameraStatusKey({ errorName: "SecurityError" }), "pc_camera_blocked");
+  assert.equal(cameraStatusKey({ errorName: "NotFoundError" }), "pc_camera_unavailable");
+  assert.equal(cameraStatusKey({ errorName: "NotReadableError" }), null);
+  assert.equal(cameraStatusKey({ permission: "granted" }), null);
 });

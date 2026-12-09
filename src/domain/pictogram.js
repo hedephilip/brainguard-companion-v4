@@ -268,3 +268,15 @@ export function summary(state) {
 export function photoAcceptable(dataUrl) {
   return typeof dataUrl === "string" && dataUrl.startsWith("data:image/") && dataUrl.length <= MAX_PHOTO_CHARS;
 }
+
+/* Which camera message belongs on screen. Kept pure so the branch that a
+ * browser with camera access can never exercise is still tested: the
+ * unmapped cases are the ones that used to show a misleading "try again". */
+export function cameraStatusKey({ permission, errorName } = {}) {
+  if (permission === "denied") return "pc_camera_blocked";
+  if (errorName === "NotAllowedError" || errorName === "SecurityError") return "pc_camera_blocked";
+  if (errorName === "NotFoundError" || errorName === "NotSupportedError" || errorName === "OverconstrainedError") {
+    return "pc_camera_unavailable";
+  }
+  return null;
+}

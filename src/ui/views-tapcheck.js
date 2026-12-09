@@ -19,6 +19,7 @@ import {
   currentQuestion,
   isFinished,
   photoAcceptable,
+  cameraStatusKey,
   questionsFor,
   start,
   summary
@@ -146,8 +147,8 @@ function capturePhoto(doc, onDone) {
           return video.play().catch(() => {});
         })
         .catch((error) => {
-          const denied = error && (error.name === "NotAllowedError" || error.name === "SecurityError");
-          status.textContent = denied ? t("pc_camera_blocked") : t("pc_camera_unavailable");
+          const key = cameraStatusKey({ errorName: error && error.name });
+          status.textContent = t(key || "pc_camera_unavailable");
         });
       const observer = new MutationObserver(() => {
         if (!document.body.contains(video)) {
