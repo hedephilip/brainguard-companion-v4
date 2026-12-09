@@ -6,6 +6,7 @@ import { summarize, FACTORS, DOMAINS, METRICS, factorAverages, metricSeries, zAg
 import { insights, diffSummary, referral } from "../domain/insights.js";
 import { buildPlan, toggleItem, planProgress } from "../domain/plan.js";
 import { dayKey, shiftDays, weekStartKey } from "../core/storage.js";
+import { badges, levelFor, movesToday, streakWithGrace, totalPoints, DAILY_CAP } from "../domain/gamify.js";
 
 const DOMAIN_LABELS = () => ({
   heart: t("d_heart"),
@@ -63,6 +64,67 @@ function insightCard(item) {
 
 /* ------------------------------------------------------------------ today */
 
+/* Gentle progress. Consistency only: nothing here reads a symptom, a flagged
+ * result or a risk score, and the copy never implies a health outcome. */
+function movesCard(store) {
+  const doc = store.get();
+  const now = Date.now();
+  const moves = movesToday(doc, now);
+  const points = totalPoints(doc, now);
+  const level = levelFor(points);
+  const streak = streakWithGrace(doc, now);
+  const earned = badges(doc, now).filter((b) => b.earned);
+
+  return `<section class="card" aria-labelledby="movesHead">
+    <div class="card-head">
+      <div>
+        <h2 id="movesHead">${esc(t("gm_title"))}</h2>
+        <p>${esc(t("gm_sub"))}</p>
+      </div>
+      ${pill(`${streak} ${t("gm_streak")}`, streak > 0 ? "ok" : "info")}
+    </div>
+
+    <div class="gm-card">
+      <div class="gm-figures">
+        <div class="gm-figure"><b>${points}</b><span class="tag">${esc(t("gm_points"))}</span></div>
+        <div class="gm-figure"><b>${streak}</b><span class="tag">${esc(t("gm_streak"))}</span></div>
+        <div class="gm-figure"><b>${level.level}</b><span class="tag">${esc(t("gm_level"))} · ${esc(level.name)}</span></div>
+      </div>
+      <div>
+        <div class="gm-progress" role="img" aria-label="${esc(level.name)}"><i style="width:${Math.round(level.progress * 100)}%"></i></div>
+        <p class="tag" style="margin-top:6px">${
+          level.nextAt == null
+            ? esc(t("gm_done"))
+            : esc(t("gm_next", { n: Math.max(0, level.nextAt - points), name: level.nextName }))
+        }</p>
+      </div>
+    </div>
+
+    <div class="gm-moves">
+      ${moves
+        .map(
+          (move) => `<div class="gm-move ${move.done ? "on" : ""}">
+            <span class="dot" aria-hidden="true"></span>
+            <span>${esc(t(`gm_move_${move.id}`))}</span>
+            <span class="tag" style="margin-left:auto">${esc(move.done ? t("gm_done") : t("gm_todo"))}</span>
+          </div>`
+        )
+        .join("")}
+    </div>
+
+    <div class="gm-badges">
+      ${earned
+        .slice(0, 6)
+        .map((badge) => `<span class="gm-badge on">${esc(t(`gm_badge_${badge.id}`))}</span>`)
+        .join("")}
+    </div>
+
+    <p class="tag" style="margin-top:var(--s-3)">${esc(t("gm_rest_note"))}</p>
+    <p class="tag">${esc(t("gm_cap_note", { n: DAILY_CAP }))}</p>
+    ${banner("info", `<strong>${esc(t("gm_disclaimer"))}</strong>`)}
+  </section>`;
+}
+
 export function today(ctx) {
   const doc = ctx.store.get();
   const summary = summarize(doc, dayKey(Date.now()));
@@ -118,6 +180,7 @@ export function today(ctx) {
   return {
     html: `
       ${quotaBanner}${persistBanner}
+      ${movesCard(ctx.store)}
       <section class="card">
         <div class="hero">
           ${ringSvg(summary.index, { partial: summary.partial, label: t("t_index") })}

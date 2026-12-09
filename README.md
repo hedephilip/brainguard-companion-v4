@@ -238,3 +238,28 @@ docs/                      architecture, security, clinical safety, accessibilit
 ## Licence
 
 MIT. See [LICENSE](LICENSE). The clinical disclaimer is not waived by the licence: this software is not a medical device and must not be presented as one.
+
+---
+
+## Sharing with a clinic, hospital or insurer
+
+Selective, consent-based sharing lives behind its own screen. Nothing is granted
+until an organisation is recorded and verified, every grant names its purpose,
+duration, view limit and exact sections, and revocation takes effect immediately.
+Each action is appended to a hash-chained audit trail, so editing history is
+detectable. Roles cap what can be shared: an insurance reviewer can never be
+handed factor averages, sensor traces or escalation history.
+
+**This build has no server.** A share creates a local pack and an access code
+that a provider seat on the same device can open. Nothing is transmitted, and the
+app says so on both screens instead of implying a hospital connection. Read
+[docs/SHARING.md](docs/SHARING.md) for the access model, the states, and the
+limits — including why this is a demonstration of the model rather than a
+production record exchange.
+
+## Readability
+
+Text size (100–150%), high contrast, line spacing and reduced motion are set on
+the **Display** screen and applied at the root, so every screen, table, dialog
+and printed page scales together. Controls keep a 44–48 px minimum target and
+focus is a 3 px outline at every size.

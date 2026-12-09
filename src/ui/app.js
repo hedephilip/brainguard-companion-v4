@@ -12,6 +12,9 @@ import { today, log, trends, plan } from "./views-core.js";
 import { check, firstaid, emergency, resetCheck } from "./views-check.js";
 import { clinic } from "./views-clinic.js";
 import { report, privacy, lockScreen } from "./views-more.js";
+import { sharing, providers } from "./views-share.js";
+import { settings, applyA11y, a11yOf } from "./views-settings.js";
+import { BUILD, buildMismatch } from "../core/version.js";
 import { EMERGENCY_NUMBERS } from "../domain/firstaid.js";
 
 const ROUTES = [
@@ -23,7 +26,10 @@ const ROUTES = [
   { id: "plan", icon: "plan", titleKey: "nav_plan", subKey: "sub_plan", view: plan },
   { id: "report", icon: "print", titleKey: "nav_report", subKey: "sub_report", view: report },
   { id: "clinic", icon: "shield", titleKey: "nav_clinic", subKey: "sub_clinic", view: clinic },
+  { id: "sharing", icon: "lock", titleKey: "nav_sharing", subKey: "sub_sharing", view: sharing },
+  { id: "providers", icon: "shield", titleKey: "nav_providers", subKey: "sub_providers", view: providers },
   { id: "privacy", icon: "lock", titleKey: "nav_privacy", subKey: "sub_privacy", view: privacy },
+  { id: "settings", icon: "plan", titleKey: "nav_settings", subKey: "sub_settings", view: settings },
   { id: "emergency", icon: "alert", titleKey: "nav_emergency", subKey: "sub_emergency", view: emergency }
 ];
 
@@ -501,8 +507,22 @@ function bindGlobal() {
 }
 
 function boot() {
+  /* A stale tab can run old modules beside a new shell. Reload once to converge
+   * rather than rendering a half-updated app. */
+  if (buildMismatch(document.body.dataset.build)) {
+    try {
+      if (!sessionStorage.getItem("bgBuildReload")) {
+        sessionStorage.setItem("bgBuildReload", BUILD);
+        location.reload();
+        return;
+      }
+    } catch {
+      /* Private mode without storage: fall through and render what we have. */
+    }
+  }
   store = createStore();
   applyTheme(store.get().profile.theme || "system");
+  applyA11y(a11yOf(store.get()));
   locked = store.isLocked();
 
   buildNav();
