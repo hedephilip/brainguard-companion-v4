@@ -188,7 +188,7 @@ export function report(ctx) {
         });
       });
 
-      shortFingerprint(ctx.store.exportString()).then((value) => {
+      shortFingerprint(ctx.store.fingerprintString()).then((value) => {
         const node = root.querySelector("#fingerprint");
         if (node) node.textContent = value;
       });
@@ -199,7 +199,7 @@ export function report(ctx) {
         setBusy(root.querySelector("#printBtn"), true, t("rep_printing"));
         try {
           const fresh = summarize(ctx.store.get(), dayKey(Date.now()));
-          const fingerprint = await shortFingerprint(ctx.store.exportString());
+          const fingerprint = await shortFingerprint(ctx.store.fingerprintString());
           target.innerHTML = blocksToHtml(
             clinicalReportModel({
               t,
@@ -250,7 +250,7 @@ export function report(ctx) {
         await new Promise((resolve) => setTimeout(resolve, 16));
         try {
           const fresh = summarize(ctx.store.get(), dayKey(Date.now()));
-          const fingerprint = await shortFingerprint(ctx.store.exportString());
+          const fingerprint = await shortFingerprint(ctx.store.fingerprintString());
           const result = buildClinicalReport({
             t,
             profile: ctx.store.get().profile,

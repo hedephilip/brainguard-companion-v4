@@ -456,6 +456,27 @@ export function createStore(options = {}) {
     );
   }
 
+  /* A fingerprint has to identify a stored record, so it may depend only on
+   * stored content. exportString() stamps the current time, which made the same
+   * record hash differently on every render and broke the tie between a printed
+   * page and the record it came from. Keys are sorted so two equal records
+   * cannot hash apart because of insertion order. */
+  function fingerprintString() {
+    const canonical = (value) => {
+      if (Array.isArray(value)) return value.map(canonical);
+      if (value && typeof value === "object") {
+        return Object.keys(value)
+          .sort()
+          .reduce((acc, key) => {
+            acc[key] = canonical(value[key]);
+            return acc;
+          }, {});
+      }
+      return value;
+    };
+    return JSON.stringify({ app: "BrainGuard Companion", version: SCHEMA_VERSION, data: canonical(get()) });
+  }
+
   function importString(text) {
     const parsed = JSON.parse(text);
     cache = validateImport(parsed);
@@ -575,6 +596,7 @@ export function createStore(options = {}) {
     setPlan,
     rememberVisit,
     exportString,
+    fingerprintString,
     importString,
     wipe,
     stats,

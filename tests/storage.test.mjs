@@ -177,3 +177,22 @@ test("blank document ships a stable shape", () => {
   assert.equal(doc.profile.country, "MY");
   assert.equal(doc.settings.reminderTime, "19:30");
 });
+
+test("the fingerprint is stable for unchanged data and moves when data changes", () => {
+  const store = makeStore();
+  store.update((doc) => {
+    doc.logs["2026-12-01"] = { sleepH: 7, moveMin: 30 };
+  });
+
+  const first = store.fingerprintString();
+  const second = store.fingerprintString();
+  assert.equal(first, second, "the same record must hash the same on every render");
+
+  // exportString() carries a timestamp; it must not be what the fingerprint hashes.
+  assert.notEqual(first, store.exportString(), "the fingerprint must not be the timestamped export payload");
+
+  store.update((doc) => {
+    doc.logs["2026-12-01"].sleepH = 6;
+  });
+  assert.notEqual(store.fingerprintString(), first, "a changed record must hash differently");
+});
