@@ -280,6 +280,7 @@ export function clinicalReportModel({
   insights: flags = [],
   sessions = [],
   checks = [],
+  captures = [],
   fingerprint = "",
   ruleset = "",
   generatedAt = new Date(),
@@ -433,6 +434,29 @@ export function clinicalReportModel({
   line(t("rep_disclaimer_body"), { size: 8.5, colour: "0.2 0.23 0.25" });
   line(t("rep_coverage_note"), { size: 8.5, colour: "0.2 0.23 0.25" });
   line(t("rep_not_medical"), { size: 8.5, bold: true, colour: "0.35 0.1 0.1" });
+
+  /* Camera captures: what was photographed, what the person reported seeing,
+   * and whether the flash was used (which shifts colour). The app records here;
+   * it does not name a finding. */
+  if (captures.length) {
+    heading(t("rep_captures_head"), 11);
+    table(
+      [
+        { label: t("rep_col_date"), weight: 1 },
+        { label: t("rep_col_region"), weight: 1.2 },
+        { label: t("rep_col_signs"), weight: 3 },
+        { label: t("rep_col_level"), weight: 1 },
+        { label: t("rep_col_flash"), weight: 1 }
+      ],
+      captures.slice(-8).map((entry) => [
+        new Date(entry.ts || Date.now()).toISOString().slice(0, 10),
+        t(`cap_t_${entry.region || "skin"}`),
+        (entry.signs || []).map((id) => t(`cap_sign_${id}`)).join("; ") || t("cap_not_assessed"),
+        t(`level_${entry.level || "routine"}`),
+        entry.flash ? t("rep_flash_yes") : t("rep_flash_no")
+      ])
+    );
+  }
 
   return blocks;
 }

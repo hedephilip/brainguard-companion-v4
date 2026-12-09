@@ -208,6 +208,7 @@ export function report(ctx) {
               insights: flags,
               sessions: options.sensors ? sessions : [],
               checks: options.checks ? checks : [],
+            captures: options.checks ? ctx.store.get().captures || [] : [],
               fingerprint,
               ruleset: RULESET.version,
               generatedAt: new Date(),

@@ -405,6 +405,10 @@ export function capture(ctx) {
       const evaluate = root.querySelector("#capEvaluate");
       if (evaluate) {
         evaluate.addEventListener("click", () => {
+          if (!lastShot) {
+            toast(t("cap_need_photo"), "warning");
+            return;
+          }
           const seen = [...root.querySelectorAll("[data-sign]:checked")].map((i) => i.getAttribute("data-sign"));
           const clinical = "routine";
           let level = clinical;
