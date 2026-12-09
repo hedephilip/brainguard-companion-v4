@@ -153,15 +153,15 @@
 
   #printDoc .pd-h {
     font-size: 11pt;
-    margin: 10pt 0 4pt;
+    margin: 7pt 0 3pt;
     border-bottom: 1px solid #b9c6d0;
     padding-bottom: 2pt;
     break-after: avoid;
   }
 
   #printDoc .pd-line {
-    margin: 0 0 2pt;
-    line-height: 1.35;
+    margin: 0 0 1.5pt;
+    line-height: 1.28;
     white-space: pre-wrap;
   }
 
@@ -176,7 +176,7 @@
   }
 
   #printDoc .pd-space {
-    height: 6pt;
+    height: 4pt;
   }
 
   #printDoc .pd-table {
@@ -191,7 +191,7 @@
   #printDoc .pd-table th,
   #printDoc .pd-table td {
     border: 1px solid #b9c6d0;
-    padding: 3pt 5pt;
+    padding: 2pt 5pt;
     text-align: left;
     vertical-align: top;
   }

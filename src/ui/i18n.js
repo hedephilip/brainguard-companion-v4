@@ -493,7 +493,7 @@ export const STRINGS = {
   err_render_body: "Your data is unaffected. Retry the screen, or export a backup first.",
   err_retry: "Try again",
   rep_builder: "Report builder",
-  rep_builder_sub: "Choose what the one-pager carries. The title block, index, reading notes and fingerprint are always included.",
+  rep_builder_sub: "Choose what the report carries. The title block, index, reading notes and fingerprint are always included. A download is one page; a browser print can run to a second page when every section is on.",
   rep_include: "Include in the document",
   rep_opt_domains: "Domain scores",
   rep_opt_domains_d: "Five domains with per-domain coverage",
