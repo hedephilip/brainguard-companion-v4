@@ -2391,9 +2391,16 @@ html[data-theme="dark"] {
   --legend-ink-soft: #ff9a9a;
 }
 
+/* High contrast must raise contrast, not lower it: a light red on white
+ * measured 3.53:1, below AA. These are selected per surface. */
 html[data-contrast="high"] {
-  --legend-ink: #ff3b3b;
-  --legend-ink-soft: #ff8080;
+  --legend-ink: #8d0d21;
+  --legend-ink-soft: #6b0a18;
+}
+
+html[data-contrast="high"][data-theme="dark"] {
+  --legend-ink: #ff9a9a;
+  --legend-ink-soft: #ffc4c4;
 }
 
 /* ------------------------------------------- domain legend: no more clipping

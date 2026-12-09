@@ -155,3 +155,31 @@ test("the printed document is styled for paper, not for the screen", async () =>
   assert.ok(/body\[data-print="doc"\] \.report-view > \*/.test(css), "the interactive view is hidden while printing");
   assert.ok(/\.pd-table/.test(css), "printed tables need their own rules");
 });
+test("legend colour and motion layer are defined with accessibility escapes", () => {
+  const css = readFileSync(new URL("../src/styles/app.css", import.meta.url), "utf8");
+
+  // Red accent on the domain labels, per theme, with a high-contrast variant
+  // that is darker on light surfaces rather than lighter.
+  assert.match(css, /--legend-ink:\s*#b3122a/, "standard red must be defined");
+  assert.match(css, /html\[data-theme="dark"\][\s\S]{0,120}--legend-ink:\s*#ff6b6b/, "dark theme red");
+  assert.match(
+    css,
+    /html\[data-contrast="high"\]\s*\{[\s\S]{0,120}--legend-ink:\s*#8d0d21/,
+    "high contrast on light must use the darker red"
+  );
+  assert.match(
+    css,
+    /html\[data-contrast="high"\]\[data-theme="dark"\][\s\S]{0,140}--legend-ink:\s*#ff9a9a/,
+    "high contrast on dark must use the lighter red"
+  );
+
+  // The legend must be able to shrink instead of overflowing its card.
+  assert.match(css, /\.radar-legend\s*\{[\s\S]{0,200}grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(css, /\.radar-legend li\s*\{[\s\S]{0,120}min-width:\s*0/);
+
+  // Motion layer plus both reduced-motion escapes.
+  assert.match(css, /@keyframes bg-rise/);
+  assert.match(css, /main > section,[\s\S]{0,80}animation:\s*bg-rise/);
+  assert.match(css, /html\[data-motion="reduced"\]/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+});
