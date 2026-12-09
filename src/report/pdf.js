@@ -273,7 +273,7 @@ export function clinicalReportModel({
     });
     heading(t("rep_domains"));
     table(
-      [{ label: t("t_domains"), weight: 2 }, { label: t("t_index"), weight: 1 }, { label: t("t_coverage"), weight: 1 }],
+      [{ label: t("t_domains"), weight: 2 }, { label: t("t_index"), weight: 1 }, { label: t("t_coverage_head"), weight: 1 }],
       domainRows
     );
   }

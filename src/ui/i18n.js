@@ -79,6 +79,7 @@ export const STRINGS = {
   t_index: "Brain-health index",
   t_index_partial: "Partial score — {n} of 5 domains",
   t_coverage: "{p}% of the model covered",
+  t_coverage_head: "Coverage",
   t_streak: "{n} day streak",
   t_streak_one: "1 day streak",
   t_streak_zero: "No streak yet",

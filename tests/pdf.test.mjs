@@ -221,3 +221,20 @@ test("the printed model keeps the disclaimer and the fingerprint", () => {
   // block; the print view stamps it into the header instead (see static test).
   assert.ok(!text.includes("Fingerprint"), "footer furniture must not be duplicated in the body");
 });
+test("no column header ships an unsubstituted placeholder", () => {
+  const blocks = clinicalReportModel({
+    t,
+    summary: { index: 51, coverage: 0.5, partial: true, domains: {}, factors: {} },
+    insights: [],
+    sessions: [],
+    checks: [],
+    fingerprint: "",
+    ruleset: "1"
+  });
+  for (const block of blocks) {
+    if (block.kind !== "table") continue;
+    for (const column of block.columns) {
+      assert.ok(!/\{[a-z]+\}/.test(column.label), `column header leaked a placeholder: ${column.label}`);
+    }
+  }
+});
