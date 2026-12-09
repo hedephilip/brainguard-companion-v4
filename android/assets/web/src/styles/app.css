@@ -2140,3 +2140,27 @@ ul.plain {
   }
 }
 
+
+/* A flex child defaults to min-height:auto, so the navigation could not shrink
+ * and the last items (Display, Emergency) fell outside the sidebar viewport and
+ * could not be reached. */
+.sidebar,
+.sidebar .nav {
+  min-height: 0;
+}
+
+.sidebar .nav {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: var(--s-2);
+  scrollbar-width: thin;
+}
+
+.sidebar .nav::-webkit-scrollbar {
+  width: 10px;
+}
+
+.sidebar .nav::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+}
