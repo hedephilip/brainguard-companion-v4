@@ -141,3 +141,17 @@ test("the report screen exposes every PDF option", () => {
   assert.ok(view.includes("aria-live"), "generation status must be announced");
   assert.ok(view.includes("setBusy"), "generation must show a busy state");
 });
+test("print and download are rendered from one document model", async () => {
+  const view = readFileSync(new URL("../src/ui/views-more.js", import.meta.url), "utf8");
+  assert.ok(/clinicalReportModel/.test(view), "the report view must build the printable copy from the model");
+  assert.ok(/blocksToHtml\(\s*[\s\S]{0,600}?fingerprint\s*\)/.test(view), "the printed copy must carry the fingerprint");
+  assert.ok(/document\.body\.dataset\.print = "doc"/.test(view), "printing must switch the view into document mode");
+  assert.ok(!/addEventListener\("click", \(\) => window\.print\(\)\)/.test(view), "print must not dump the interactive DOM to paper");
+});
+
+test("the printed document is styled for paper, not for the screen", async () => {
+  const css = readFileSync(new URL("../src/styles/print.css", import.meta.url), "utf8");
+  assert.ok(/#printDoc\s*\{\s*display: none;/.test(css), "the print document stays hidden on screen");
+  assert.ok(/body\[data-print="doc"\] \.report-view > \*/.test(css), "the interactive view is hidden while printing");
+  assert.ok(/\.pd-table/.test(css), "printed tables need their own rules");
+});

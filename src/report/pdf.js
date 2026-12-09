@@ -215,7 +215,7 @@ function assemble(contents, { title }) {
 
 /* ------------------------------------------------------------- report body */
 
-export function buildClinicalReport({
+export function clinicalReportModel({
   t,
   profile = {},
   summary = {},
@@ -231,31 +231,36 @@ export function buildClinicalReport({
     { includeDomains: true, includeFactors: true, includeFlags: true, includeChecks: true, includeSensors: true },
     options
   );
-  const doc = new Doc({
-    title: t("rep_title"),
-    footer: [t("app_name"), t("rep_not_medical"), fingerprint ? `${t("rep_fingerprint")}: ${fingerprint}` : ""]
-  });
 
-  doc.line(t("rep_title"), { size: 17, bold: true });
-  doc.line(
+  /* One ordered document description, consumed by both outputs. The PDF writer
+   * and the print view render the same blocks, so a section that is switched
+   * off disappears from paper as well as from the download. */
+  const blocks = [];
+  const line = (text, lineOpts = {}) => blocks.push({ kind: "line", text, opts: lineOpts });
+  const heading = (text, size) => blocks.push({ kind: "heading", text, size });
+  const table = (columns, rows) => blocks.push({ kind: "table", columns, rows });
+  const space = (height) => blocks.push({ kind: "space", height });
+
+  line(t("rep_title"), { size: 17, bold: true });
+  line(
     `${t("rep_generated")}: ${generatedAt.toISOString().slice(0, 16).replace("T", " ")}   |   ${t("rep_ruleset")}: ${ruleset}`,
     { size: 8, colour: "0.3 0.33 0.35" }
   );
-  doc.space(4);
-  doc.rule();
+  space(4);
+  blocks.push({ kind: "rule", colour: "0.75 0.78 0.8" });
 
   /* Headline */
   const index = summary.index;
   const coverage = Math.round((summary.coverage || 0) * 100);
-  doc.line(
+  line(
     `${t("t_index")}: ${index == null ? "-" : Math.round(index)}/100      ${t("t_coverage", { p: coverage })}${summary.partial ? `   (${t("t_partial_badge")})` : ""}`,
     { size: 12, bold: true }
   );
-  doc.line(
+  line(
     `${t("ob_age")}: ${profile.ageBand || "-"}   |   ${t("ob_sex")}: ${profile.sex || "-"}   |   ${t("ob_country")}: ${profile.country || "-"}`,
     { size: 8.5, colour: "0.3 0.33 0.35" }
   );
-  doc.space(6);
+  space(6);
 
   /* Domains */
   if (opts.includeDomains) {
@@ -266,8 +271,8 @@ export function buildClinicalReport({
       const cover = row && row.coverage != null ? `${Math.round(row.coverage * 100)}%` : "-";
       return [domainLabels[key], String(value), cover];
     });
-    doc.heading(t("rep_domains"));
-    doc.table(
+    heading(t("rep_domains"));
+    table(
       [{ label: t("t_domains"), weight: 2 }, { label: t("t_index"), weight: 1 }, { label: t("t_coverage"), weight: 1 }],
       domainRows
     );
@@ -284,8 +289,8 @@ export function buildClinicalReport({
       const entry = summary.factors ? summary.factors[key] : null;
       return [factorLabels[key], entry && entry.value != null ? String(entry.value) : "-", entry && entry.n ? String(entry.n) : "0"];
     });
-    doc.heading(t("rep_factors"));
-    doc.table(
+    heading(t("rep_factors"));
+    table(
       [{ label: t("t_factors"), weight: 2 }, { label: "0-100", weight: 1 }, { label: "n", weight: 1 }],
       factorRows
     );
@@ -293,30 +298,30 @@ export function buildClinicalReport({
 
   /* Flags */
   if (opts.includeFlags) {
-  doc.heading(t("rep_flags"));
-  if (!flags.length) {
-    doc.line(t("check_reason_none"), { size: 9, colour: "0.3 0.33 0.35" });
-  } else {
-    for (const item of flags.slice(0, 8)) {
-      const level = t(`level_${item.sev === "urgent" ? "emergency" : item.sev === "act" ? "urgent" : "routine"}`);
-      const reasonList = (item.reasons || []).length
-        ? item.reasons.map((r) => (typeof r === "string" ? t(r) : t(r.key, r.vars))).join("; ")
-        : "";
-      doc.line(`[${level}] ${t(item.titleKey, item.vars)}`, { size: 9.5, bold: true });
-      if (reasonList) doc.line(reasonList, { size: 8.5, colour: "0.25 0.28 0.3", indent: 10 });
-      const prov = item.prov || {};
-      doc.line(
-        `${prov.basis || "-"}  |  ${prov.threshold || "-"}  |  ${prov.rulesetVersion || ""}${prov.verified ? "" : "  |  unverified citation"}`,
-        { size: 7.5, colour: "0.45 0.47 0.49", indent: 10 }
-      );
+    heading(t("rep_flags"));
+    if (!flags.length) {
+      line(t("check_reason_none"), { size: 9, colour: "0.3 0.33 0.35" });
+    } else {
+      for (const item of flags.slice(0, 8)) {
+        const level = t(`level_${item.sev === "urgent" ? "emergency" : item.sev === "act" ? "urgent" : "routine"}`);
+        const reasonList = (item.reasons || []).length
+          ? item.reasons.map((r) => (typeof r === "string" ? t(r) : t(r.key, r.vars))).join("; ")
+          : "";
+        line(`[${level}] ${t(item.titleKey, item.vars)}`, { size: 9.5, bold: true });
+        if (reasonList) line(reasonList, { size: 8.5, colour: "0.25 0.28 0.3", indent: 10 });
+        const prov = item.prov || {};
+        line(
+          `${prov.basis || "-"}  |  ${prov.threshold || "-"}  |  ${prov.rulesetVersion || ""}${prov.verified ? "" : "  |  unverified citation"}`,
+          { size: 7.5, colour: "0.45 0.47 0.49", indent: 10 }
+        );
+      }
     }
-  }
-  doc.space(4);
+    space(4);
   }
 
   /* Escalation checks */
   if (opts.includeChecks && checks.length) {
-    doc.heading(t("rep_checks"));
+    heading(t("rep_checks"));
     const rows = checks
       .slice(-6)
       .reverse()
@@ -326,7 +331,7 @@ export function buildClinicalReport({
         c.level,
         (c.reasons || []).map((r) => (typeof r === "string" ? t(r) : t(r.key, r.vars))).join("; ").slice(0, 90)
       ]);
-    doc.table(
+    table(
       [
         { label: t("cl_when"), weight: 1 },
         { label: t("cl_condition"), weight: 1.2 },
@@ -339,37 +344,55 @@ export function buildClinicalReport({
 
   /* Sensors */
   if (opts.includeSensors) {
-  doc.heading(t("rep_sensors"));
-  if (!sessions.length) {
-    doc.line(t("sensor_none"), { size: 9, colour: "0.3 0.33 0.35" });
-  } else {
-    const rows = sessions.slice(-6).map((s) => [
-      new Date(s.ts).toISOString().slice(0, 10),
-      s.metrics.tapRate != null ? String(s.metrics.tapRate) : "-",
-      s.metrics.swayRms != null ? String(s.metrics.swayRms) : "-",
-      s.metrics.rtMedian != null ? String(s.metrics.rtMedian) : "-",
-      s.metrics.f0Sd != null ? String(s.metrics.f0Sd) : "-"
-    ]);
-    doc.table(
-      [
-        { label: t("cl_when"), weight: 1 },
-        { label: t("m_tap_rate"), weight: 1 },
-        { label: t("m_sway"), weight: 1 },
-        { label: t("m_rt"), weight: 1 },
-        { label: t("m_f0"), weight: 1 }
-      ],
-      rows
-    );
-    doc.line(t("tr_baseline_needed"), { size: 8, colour: "0.35 0.38 0.4" });
-  }
+    heading(t("rep_sensors"));
+    if (!sessions.length) {
+      line(t("sensor_none"), { size: 9, colour: "0.3 0.33 0.35" });
+    } else {
+      const rows = sessions.slice(-6).map((s) => [
+        new Date(s.ts).toISOString().slice(0, 10),
+        s.metrics.tapRate != null ? String(s.metrics.tapRate) : "-",
+        s.metrics.swayRms != null ? String(s.metrics.swayRms) : "-",
+        s.metrics.rtMedian != null ? String(s.metrics.rtMedian) : "-",
+        s.metrics.f0Sd != null ? String(s.metrics.f0Sd) : "-"
+      ]);
+      table(
+        [
+          { label: t("cl_when"), weight: 1 },
+          { label: t("m_tap_rate"), weight: 1 },
+          { label: t("m_sway"), weight: 1 },
+          { label: t("m_rt"), weight: 1 },
+          { label: t("m_f0"), weight: 1 }
+        ],
+        rows
+      );
+      line(t("tr_baseline_needed"), { size: 8, colour: "0.35 0.38 0.4" });
+    }
   }
 
   /* Reading notes */
-  doc.space(8);
-  doc.heading(t("rep_disclaimer_head"), 11);
-  doc.line(t("rep_disclaimer_body"), { size: 8.5, colour: "0.2 0.23 0.25" });
-  doc.line(t("rep_coverage_note"), { size: 8.5, colour: "0.2 0.23 0.25" });
-  doc.line(t("rep_not_medical"), { size: 8.5, bold: true, colour: "0.35 0.1 0.1" });
+  space(8);
+  heading(t("rep_disclaimer_head"), 11);
+  line(t("rep_disclaimer_body"), { size: 8.5, colour: "0.2 0.23 0.25" });
+  line(t("rep_coverage_note"), { size: 8.5, colour: "0.2 0.23 0.25" });
+  line(t("rep_not_medical"), { size: 8.5, bold: true, colour: "0.35 0.1 0.1" });
+
+  return blocks;
+}
+
+export function buildClinicalReport(spec) {
+  const { t, fingerprint = "" } = spec;
+  const doc = new Doc({
+    title: t("rep_title"),
+    footer: [t("app_name"), t("rep_not_medical"), fingerprint ? `${t("rep_fingerprint")}: ${fingerprint}` : ""]
+  });
+
+  for (const block of clinicalReportModel(spec)) {
+    if (block.kind === "line") doc.line(block.text, block.opts);
+    else if (block.kind === "heading") doc.heading(block.text, block.size);
+    else if (block.kind === "table") doc.table(block.columns, block.rows);
+    else if (block.kind === "rule") doc.rule(block.colour);
+    else if (block.kind === "space") doc.space(block.height);
+  }
 
   const contents = doc.finish();
   return { bytes: assemble(contents, { title: t("rep_title") }), pages: contents.length };

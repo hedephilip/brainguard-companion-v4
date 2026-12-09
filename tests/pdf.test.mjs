@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildClinicalReport } from "../src/report/pdf.js";
+import { buildClinicalReport, clinicalReportModel } from "../src/report/pdf.js";
 import { STRINGS } from "../src/ui/i18n.js";
 
 const t = (key, vars) => {
@@ -183,4 +183,41 @@ test("an options object is optional and defaults to everything on", () => {
   })();
   assert.ok(text.includes("Domain scores"));
   assert.ok(text.includes("Factor averages"));
+});
+test("the printable model and the PDF obey the same section switches", () => {
+  const summary = { index: 64, coverage: 0.5, partial: true, domains: {}, factors: {} };
+  const base = { t, summary, insights: [], sessions: [], checks: [], fingerprint: "abcd-ef01-2345", ruleset: "1" };
+
+  const full = clinicalReportModel(base);
+  const bare = clinicalReportModel({ ...base, options: { includeDomains: false, includeFactors: false, includeFlags: false, includeChecks: false, includeSensors: false } });
+
+  const headings = (blocks) => blocks.filter((b) => b.kind === "heading").map((b) => b.text);
+
+  assert.ok(headings(full).includes("Domain scores"), "domains section is described for printing");
+  assert.ok(!headings(bare).includes("Domain scores"), "a disabled section must not reach the printed page");
+  assert.ok(!headings(bare).includes("Factor averages"));
+  assert.ok(headings(full).includes("Flagged items"));
+  assert.ok(!headings(bare).includes("Flagged items"));
+
+  // Every printable block is a kind the PDF renderer knows, so neither output
+  // can silently drop content the other carries.
+  const known = new Set(["line", "heading", "table", "rule", "space"]);
+  for (const block of full) assert.ok(known.has(block.kind), `unexpected block kind ${block.kind}`);
+});
+
+test("the printed model keeps the disclaimer and the fingerprint", () => {
+  const blocks = clinicalReportModel({
+    t,
+    summary: { index: 50, coverage: 0.4, partial: false, domains: {}, factors: {} },
+    insights: [],
+    sessions: [],
+    checks: [],
+    fingerprint: "abcd-ef01-2345",
+    ruleset: "1"
+  });
+  const text = blocks.filter((b) => b.kind === "line").map((b) => b.text).join("\n");
+  assert.ok(text.includes("Not a diagnosis"), "the caveat must survive on paper too");
+  // The fingerprint is page furniture in the PDF footer, so it is not a body
+  // block; the print view stamps it into the header instead (see static test).
+  assert.ok(!text.includes("Fingerprint"), "footer furniture must not be duplicated in the body");
 });

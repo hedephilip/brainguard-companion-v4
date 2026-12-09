@@ -350,6 +350,8 @@ export const STRINGS = {
   rep_intro: "One page: index and coverage, domain scores, recent factors, flagged items, and the rule version behind them.",
   rep_download: "Download PDF",
   rep_print: "Print",
+  rep_printing: "Preparing the print copy...",
+  rep_print_ready: "Print copy shares the sections you selected.",
   rep_fingerprint: "Fingerprint",
   rep_ruleset: "Rule set",
   rep_generated: "Generated",

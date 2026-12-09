@@ -4,11 +4,58 @@ import { t } from "./i18n.js";
 import { card, pill, banner, esc, modal, toast, confirmDialog, fmtDateTime, setBusy } from "./components.js";
 import { summarize } from "../domain/scoring.js";
 import { insights, RULESET } from "../domain/insights.js";
-import { buildClinicalReport, downloadBytes } from "../report/pdf.js";
+import { buildClinicalReport, clinicalReportModel, downloadBytes } from "../report/pdf.js";
 import { shortFingerprint } from "../core/crypto.js";
 import { dayKey, shiftDays } from "../core/storage.js";
 
 /* ----------------------------------------------------------------- report */
+
+/* Print and download have to agree. Both are rendered from clinicalReportModel,
+ * so a section switched off in the builder is absent from paper as well as from
+ * the file. Printing the on-screen DOM could never do that: the domains, factor
+ * and escalation tables only ever existed inside the PDF builder. */
+function blocksToHtml(blocks, fingerprint) {
+  const tone = (colour) => {
+    if (!colour) return "";
+    const parts = String(colour).trim().split(/\s+/).map(Number);
+    if (parts.length < 3 || parts.some(Number.isNaN)) return "";
+    const rgb = parts.slice(0, 3).map((v) => Math.round(v * 255));
+    return `color:rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  };
+
+  /* The PDF carries the fingerprint in its page footer. Paper has no footer, so
+   * the same identifier is printed once at the top of the document. */
+  const header = fingerprint
+    ? `<p class="pd-line pd-meta">${esc(t("rep_fingerprint"))}: ${esc(fingerprint)}</p>`
+    : "";
+
+  return header + blocks
+    .map((block) => {
+      if (block.kind === "heading") {
+        return `<h3 class="pd-h">${esc(block.text)}</h3>`;
+      }
+      if (block.kind === "rule") {
+        return `<hr class="pd-rule">`;
+      }
+      if (block.kind === "space") {
+        return `<div class="pd-space"></div>`;
+      }
+      if (block.kind === "table") {
+        const head = block.columns.map((c) => `<th>${esc(c.label)}</th>`).join("");
+        const rows = block.rows
+          .map((row) => `<tr>${row.map((cell) => `<td>${esc(String(cell))}</td>`).join("")}</tr>`)
+          .join("");
+        return `<table class="pd-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+      }
+      const style = [block.opts && block.opts.size ? `font-size:${block.opts.size}pt` : "", tone(block.opts && block.opts.colour)]
+        .filter(Boolean)
+        .join(";");
+      const cls = block.opts && block.opts.bold ? "pd-line pd-bold" : "pd-line";
+      const indent = block.opts && block.opts.indent ? `margin-left:${block.opts.indent}pt` : "";
+      return `<p class="${cls}" style="${[style, indent].filter(Boolean).join(";")}">${esc(block.text)}</p>`;
+    })
+    .join("");
+}
 
 export function report(ctx) {
   const doc = ctx.store.get();
@@ -43,6 +90,7 @@ export function report(ctx) {
 
   return {
     html: `
+      <div class="report-view">
       <section class="card no-print">
         <div class="card-head">
           <div><h2>${esc(t("rep_builder"))}</h2><p>${esc(t("rep_builder_sub"))}</p></div>
@@ -110,7 +158,9 @@ export function report(ctx) {
                 .join("")}</ul>`
             : `<p style="color:var(--ink-3);font-size:var(--fs-13)">${esc(t("check_reason_none"))}</p>`
         }
-      </section>`,
+      </section>
+      <div id="printDoc" class="print-doc"></div>
+      </div>`,
     mount(root) {
       const status = root.querySelector("#pdfStatus");
       const genBtn = root.querySelector("#genBtn");
@@ -143,7 +193,55 @@ export function report(ctx) {
         if (node) node.textContent = value;
       });
 
-      root.querySelector("#printBtn").addEventListener("click", () => window.print());
+      root.querySelector("#printBtn").addEventListener("click", async () => {
+        const target = root.querySelector("#printDoc");
+        if (!target) return;
+        setBusy(root.querySelector("#printBtn"), true, t("rep_printing"));
+        try {
+          const fresh = summarize(ctx.store.get(), dayKey(Date.now()));
+          const fingerprint = await shortFingerprint(ctx.store.exportString());
+          target.innerHTML = blocksToHtml(
+            clinicalReportModel({
+              t,
+              profile: ctx.store.get().profile,
+              summary: fresh,
+              insights: flags,
+              sessions: options.sensors ? sessions : [],
+              checks: options.checks ? checks : [],
+              fingerprint,
+              ruleset: RULESET.version,
+              generatedAt: new Date(),
+              options: {
+                includeDomains: options.domains,
+                includeFactors: options.factors,
+                includeFlags: options.flags,
+                includeChecks: options.checks,
+                includeSensors: options.sensors
+              }
+            }),
+            fingerprint
+          );
+          document.body.dataset.print = "doc";
+          setStatus(t("rep_print_ready"), "ok");
+          // Clear the flag after the dialog closes, whatever the user chose.
+          window.addEventListener(
+            "afterprint",
+            () => {
+              delete document.body.dataset.print;
+              target.innerHTML = "";
+              setStatus(t("rep_preview"), "");
+            },
+            { once: true }
+          );
+          window.print();
+        } catch (error) {
+          delete document.body.dataset.print;
+          target.innerHTML = "";
+          setStatus(`${t("rep_failed")} ${error && error.message ? error.message : ""}`.trim(), "error");
+        } finally {
+          setBusy(root.querySelector("#printBtn"), false);
+        }
+      });
 
       async function generate() {
         const startedAt = performance.now();
