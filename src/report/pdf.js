@@ -142,10 +142,20 @@ class Doc {
     this.ops.push(
       `0.72 0.75 0.77 RG 0.5 w ${MARGIN} ${(y + 10).toFixed(2)} m ${(PAGE.width - MARGIN).toFixed(2)} ${(y + 10).toFixed(2)} l S`
     );
-    this.ops.push(
-      `BT /${FONT.regular} 7 Tf 0.35 0.38 0.4 rg 1 0 0 1 ${MARGIN} ${y.toFixed(2)} Tm (${escapeText(this.footer.join("  |  "))}) Tj ET`
-    );
     const pageLabel = `Page ${this.pages.length}`;
+    /* Reserve the right-hand label first, then trim the left text into what is
+     * left, so the fingerprint cannot collide with the page number. */
+    const pageWidth = measure(pageLabel, 7);
+    const room = PAGE.width - MARGIN * 2 - pageWidth - 18;
+    let left = this.footer.join("  |  ");
+    if (measure(left, 7) > room) {
+      let cut = left;
+      while (cut.length > 4 && measure(`${cut}...`, 7) > room) cut = cut.slice(0, -1);
+      left = `${cut.trimEnd()}...`;
+    }
+    this.ops.push(
+      `BT /${FONT.regular} 7 Tf 0.35 0.38 0.4 rg 1 0 0 1 ${MARGIN} ${y.toFixed(2)} Tm (${escapeText(left)}) Tj ET`
+    );
     this.ops.push(
       `BT /${FONT.regular} 7 Tf 0.35 0.38 0.4 rg 1 0 0 1 ${(PAGE.width - MARGIN - measure(pageLabel, 7)).toFixed(2)} ${y.toFixed(2)} Tm (${escapeText(pageLabel)}) Tj ET`
     );
@@ -383,7 +393,7 @@ export function buildClinicalReport(spec) {
   const { t, fingerprint = "" } = spec;
   const doc = new Doc({
     title: t("rep_title"),
-    footer: [t("app_name"), t("rep_not_medical"), fingerprint ? `${t("rep_fingerprint")}: ${fingerprint}` : ""]
+    footer: [t("app_name"), fingerprint ? `${t("rep_fingerprint")}: ${fingerprint}` : ""]
   });
 
   for (const block of clinicalReportModel(spec)) {

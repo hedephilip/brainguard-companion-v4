@@ -165,6 +165,15 @@ export function migrate(raw, now = Date.now()) {
     base.settings.reminderTime = /^\d{2}:\d{2}$/.test(raw.settings.reminderTime || "")
       ? raw.settings.reminderTime
       : base.settings.reminderTime;
+    if (isPlainObject(raw.settings.a11y)) {
+      const a11y = raw.settings.a11y;
+      base.settings.a11y = {
+        scale: [100, 115, 130, 150].includes(Number(a11y.scale)) ? Number(a11y.scale) : 100,
+        contrast: a11y.contrast === "high" ? "high" : "standard",
+        motion: a11y.motion === "reduced" ? "reduced" : "full",
+        spacing: a11y.spacing === "spacious" ? "spacious" : "comfortable"
+      };
+    }
   }
 
   if (isPlainObject(raw.logs)) {

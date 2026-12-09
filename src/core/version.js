@@ -10,7 +10,7 @@
  * set. One reload, guarded per session, so a persistent mismatch cannot loop.
  */
 
-export const BUILD = "4.1.1";
+export const BUILD = "4.1.2";
 
 export function buildMismatch(domBuild) {
   return Boolean(domBuild) && domBuild !== BUILD;

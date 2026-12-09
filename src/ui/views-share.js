@@ -94,7 +94,7 @@ function providerForm(ctx, onDone) {
             return false;
           }
           ctx.store.save();
-          toast(t("share_provider_added"), "success");
+          toast(t(result.existing ? "share_provider_exists" : "share_provider_added"), result.existing ? "info" : "success");
           onDone();
           return true;
         }
@@ -393,7 +393,7 @@ export function providers(ctx) {
             return;
           }
           ctx.store.save();
-          toast(t("share_provider_added"), "success");
+          toast(t(result.existing ? "share_provider_exists" : "share_provider_added"), result.existing ? "info" : "success");
           ctx.render();
         });
       }

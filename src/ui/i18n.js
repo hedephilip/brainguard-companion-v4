@@ -665,6 +665,7 @@ export const STRINGS = {
   share_field_contact: "Contact (optional)",
   share_save_provider: "Save organisation",
   share_provider_added: "Organisation recorded",
+  share_provider_exists: "That organisation is already recorded",
   share_col_provider: "Organisation",
   share_col_status: "Status",
   share_col_recipient: "Recipient",
