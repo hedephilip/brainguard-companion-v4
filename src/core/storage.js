@@ -78,6 +78,7 @@ export function blankDoc(now = Date.now()) {
     sessions: [],
     checks: [],
     plan: null,
+    captures: [],
     sharing: { providers: [], grants: [], audit: [] },
     events: [],
     lastVisit: null
@@ -131,6 +132,22 @@ export function migrate(raw, now = Date.now()) {
 
   /* Consent records, grants and the audit chain are health-adjacent data: they
    * are migrated explicitly so a schema default can never erase them. */
+  /* Camera captures carry a JPEG, so they are migrated explicitly. */
+  base.captures = Array.isArray(raw.captures)
+    ? raw.captures
+        .filter((entry) => entry && typeof entry === "object")
+        .slice(-40)
+        .map((entry) => ({
+          ts: Number(entry.ts) || 0,
+          region: typeof entry.region === "string" ? entry.region : "",
+          signs: Array.isArray(entry.signs) ? entry.signs.slice() : [],
+          level: ["routine", "urgent", "emergency"].includes(entry.level) ? entry.level : "routine",
+          flash: Boolean(entry.flash),
+          quality: Array.isArray(entry.quality) ? entry.quality.slice() : [],
+          photo: typeof entry.photo === "string" ? entry.photo : null
+        }))
+    : [];
+
   if (isPlainObject(raw.sharing)) {
     base.sharing = {
       providers: Array.isArray(raw.sharing.providers) ? raw.sharing.providers : [],

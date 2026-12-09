@@ -15,6 +15,7 @@ import { report, privacy, lockScreen } from "./views-more.js";
 import { sharing, providers } from "./views-share.js";
 import { settings, applyA11y, a11yOf } from "./views-settings.js";
 import { tapcheck } from "./views-tapcheck.js";
+import { capture } from "./views-capture.js";
 import { care } from "./views-care.js";
 import { BUILD, buildMismatch } from "../core/version.js";
 import { EMERGENCY_NUMBERS } from "../domain/firstaid.js";
@@ -22,6 +23,7 @@ import { EMERGENCY_NUMBERS } from "../domain/firstaid.js";
 const ROUTES = [
   { id: "today", icon: "home", titleKey: "nav_today", subKey: "sub_today", view: today },
   { id: "log", icon: "log", titleKey: "nav_log", subKey: "sub_log", view: log },
+  { id: "capture", icon: "eye", titleKey: "nav_capture", subKey: "sub_capture", view: capture },
   { id: "tapcheck", icon: "tap", titleKey: "nav_tapcheck", subKey: "sub_tapcheck", view: tapcheck },
   { id: "check", icon: "pulse", titleKey: "nav_check", subKey: "sub_check", view: check },
   { id: "care", icon: "bottle", titleKey: "nav_care", subKey: "sub_care", view: care },

@@ -251,11 +251,11 @@ export function report(ctx) {
         try {
           const fresh = summarize(ctx.store.get(), dayKey(Date.now()));
           const fingerprint = await shortFingerprint(ctx.store.fingerprintString());
-          const withPhoto = ctx.store
-            .get()
-            .checks.slice()
-            .reverse()
-            .find((entry) => entry && entry.photo);
+          const record = ctx.store.get();
+          const latestCheck = record.checks.slice().reverse().find((entry) => entry && entry.photo);
+          const latestCapture = (record.captures || []).slice().reverse().find((entry) => entry && entry.photo);
+          const withPhoto =
+            latestCapture && (!latestCheck || latestCapture.ts >= latestCheck.ts) ? latestCapture : latestCheck;
           const photo = withPhoto ? withPhoto.photo : null;
           const result = buildClinicalReport({
             t,

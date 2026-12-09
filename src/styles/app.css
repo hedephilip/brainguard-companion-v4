@@ -2534,3 +2534,114 @@ html[data-motion="reduced"] #streakPill {
   }
 }
 
+
+/* ---------------------------------------------------- camera capture stage
+ * The viewfinder is the primary interface, so it gets the space: a 4:3 stage
+ * with a framing guide that shows where the target belongs, and one hint line
+ * at a time underneath.
+ */
+.cap-stage {
+  position: relative;
+  margin-top: var(--s-3);
+  border-radius: var(--r-3, 16px);
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 4 / 3;
+  border: 2px solid var(--line);
+}
+
+.cap-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* The guide is a guide, not decoration: it marks the area that will be read. */
+.cap-guide {
+  position: absolute;
+  inset: 12%;
+  border: 2px dashed color-mix(in srgb, #fff 72%, transparent);
+  border-radius: 14px;
+  pointer-events: none;
+  box-shadow: 0 0 0 9999px color-mix(in srgb, #000 34%, transparent);
+}
+
+.cap-flash {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: max(0.75rem, var(--fs-11));
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffd166;
+  color: #201a00;
+}
+
+.cap-hint {
+  margin: var(--s-3) 0 0;
+  font-size: max(1rem, var(--fs-15));
+  font-weight: 700;
+  min-height: 1.6em;
+  color: var(--ink-1);
+}
+
+/* A single bar that reads as "brightness now", not a score to optimise. */
+.cap-bar {
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.cap-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--warn, #d98324);
+  transition: width 0.2s linear, background-color 0.2s ease;
+}
+
+.cap-bar > i[data-ok="1"] {
+  background: var(--ok, #1f8a4c);
+}
+
+.cap-signs {
+  display: grid;
+  gap: var(--s-2);
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.cap-sign {
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: var(--r-2, 12px);
+  min-height: 52px;
+}
+
+.cap-result {
+  margin-top: var(--s-3);
+}
+
+.cap-out {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.cap-out .pc-action {
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .cap-guide {
+    inset: 9%;
+  }
+
+  .cap-signs {
+    grid-template-columns: 1fr;
+  }
+}
+
