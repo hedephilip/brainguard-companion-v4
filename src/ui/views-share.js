@@ -144,7 +144,7 @@ export function sharing(ctx) {
         <td>${grantPill(g, now)}<br><span class="tag">${esc(t("share_views", { n: g.views, max: g.maxViews }))}</span></td>
         <td><span class="tag">${esc(fmtDateTime(g.expiresAt))}</span></td>
         <td class="row-actions">
-          ${state.ok ? `<button class="btn ghost sm" data-revoke="${esc(g.id)}">${esc(t("share_revoke"))}</button>` : ""}
+          ${g.revokedAt ? "" : `<button class="btn ghost sm" data-revoke="${esc(g.id)}">${esc(t("share_revoke"))}</button>`}
         </td>
       </tr>`;
         })
@@ -229,7 +229,7 @@ export function sharing(ctx) {
       </div>`,
     mount(root) {
       const first = verified[0];
-      const refresh = () => ctx.rerender();
+      const refresh = () => ctx.render();
 
       const addBtn = root.querySelector("#addProvider");
       if (addBtn) addBtn.addEventListener("click", () => providerForm(ctx, refresh));
@@ -394,7 +394,7 @@ export function providers(ctx) {
           }
           ctx.store.save();
           toast(t("share_provider_added"), "success");
-          ctx.rerender();
+          ctx.render();
         });
       }
 

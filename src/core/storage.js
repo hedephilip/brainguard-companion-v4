@@ -78,6 +78,7 @@ export function blankDoc(now = Date.now()) {
     sessions: [],
     checks: [],
     plan: null,
+    sharing: { providers: [], grants: [], audit: [] },
     events: [],
     lastVisit: null
   };
@@ -127,6 +128,16 @@ export function migrate(raw, now = Date.now()) {
   }
 
   base.createdAt = Number(raw.createdAt) || now;
+
+  /* Consent records, grants and the audit chain are health-adjacent data: they
+   * are migrated explicitly so a schema default can never erase them. */
+  if (isPlainObject(raw.sharing)) {
+    base.sharing = {
+      providers: Array.isArray(raw.sharing.providers) ? raw.sharing.providers : [],
+      grants: Array.isArray(raw.sharing.grants) ? raw.sharing.grants : [],
+      audit: Array.isArray(raw.sharing.audit) ? raw.sharing.audit : []
+    };
+  }
   base.updatedAt = Number(raw.updatedAt) || now;
 
   if (isPlainObject(raw.profile)) {

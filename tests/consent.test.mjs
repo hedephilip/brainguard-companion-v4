@@ -15,6 +15,7 @@ import {
   verifyAudit,
   auditEntries
 } from "../src/domain/consent.js";
+import { migrate } from "../src/core/storage.js";
 
 const NOW = Date.UTC(2026, 11, 9, 8, 0, 0);
 
@@ -175,4 +176,60 @@ test("access codes are readable and unique enough to hand over", () => {
   for (let i = 0; i < 200; i += 1) seen.add(makeAccessCode(`seed-${i}`));
   assert.ok(seen.size > 190, "codes should not collide in normal use");
   for (const code of seen) assert.match(code, /^[0-9A-F]{4}-[0-9A-F]{4}$/);
+});
+
+test("the sharing record survives a save and reload", () => {
+  const doc = {
+    logs: { "2026-12-09": { sleepH: 7 } },
+    sessions: [],
+    checks: [],
+    events: [],
+    profile: {},
+    settings: {},
+    consent: {}
+  };
+  const provider = verifiedProvider(doc);
+  createGrant(doc, { providerId: provider.id, scopes: ["summary"], purpose: "review", days: 7 }, NOW);
+
+  const reloaded = migrate(JSON.parse(JSON.stringify(doc)));
+  assert.ok(reloaded.sharing, "the sharing record must not be dropped on read");
+  assert.equal(reloaded.sharing.providers.length, 1);
+  assert.equal(reloaded.sharing.grants.length, 1);
+  assert.ok(reloaded.sharing.audit.length >= 3);
+  assert.equal(reloaded.sharing.grants[0].code, doc.sharing.grants[0].code);
+});
+
+test("registering the same organisation twice does not duplicate it", () => {
+  const doc = { logs: {}, sessions: [], checks: [], events: [] };
+  const first = registerProvider(doc, { name: "Clinic A", type: "clinic", role: "clinician", registrationId: "R-1" }, NOW);
+  const second = registerProvider(doc, { name: "clinic a", type: "clinic", role: "clinician", registrationId: "R-1" }, NOW);
+  assert.ok(first.ok && second.ok);
+  assert.equal(second.existing, true);
+  assert.equal(ensureSharing(doc).providers.length, 1);
+});
+
+test("a granted summary reflects the record instead of an empty cache", () => {
+  const doc = {
+    logs: { "2026-12-09": { sleepH: 7, moveMin: 30, bpSys: 148, bpDia: 93 } },
+    sessions: [],
+    checks: [],
+    events: []
+  };
+  const provider = verifiedProvider(doc);
+  const grant = createGrant(doc, { providerId: provider.id, scopes: ["summary"], purpose: "review", days: 7 }, NOW).grant;
+  const payload = openGrant(doc, grant.code, "clinician", NOW).payload;
+  assert.ok(payload.summary.coverage > 0, "coverage must be derived, not read from a missing cache");
+});
+
+test("a share can be revoked even after its view limit is used up", () => {
+  const doc = { logs: {}, sessions: [], checks: [], events: [] };
+  const provider = verifiedProvider(doc);
+  const grant = createGrant(doc, { providerId: provider.id, scopes: ["summary"], purpose: "review", days: 7, maxViews: 1 }, NOW).grant;
+  assert.ok(openGrant(doc, grant.code, "clinician", NOW).ok);
+  assert.equal(grantState(grant, NOW).reason, "grant_views_used");
+
+  // The owner must still be able to withdraw it.
+  const revoked = revokeGrant(doc, grant.id, "withdrawn", NOW);
+  assert.ok(revoked.ok);
+  assert.equal(grantState(grant, NOW).reason, "grant_revoked");
 });

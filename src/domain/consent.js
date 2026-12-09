@@ -15,6 +15,9 @@
  *     audit log, so a later edit to history is detectable.
  */
 
+import { summarize } from "./scoring.js";
+import { dayKey } from "../core/storage.js";
+
 export const PROVIDER_TYPES = ["clinic", "hospital", "insurer"];
 
 export const ROLES = ["clinician", "care_coordinator", "insurer_reviewer"];
@@ -94,6 +97,11 @@ export function registerProvider(doc, input, now = Date.now()) {
   if (!PROVIDER_TYPES.includes(type)) return { ok: false, error: "provider_type_required" };
   if (!ROLES.includes(role)) return { ok: false, error: "provider_role_required" };
   if (registrationId.length < 3) return { ok: false, error: "provider_registration_required" };
+
+  const existing = sharing.providers.find(
+    (p) => p.name.toLowerCase() === name.toLowerCase() && p.registrationId === registrationId
+  );
+  if (existing) return { ok: true, provider: existing, existing: true };
 
   const provider = {
     id: makeId("prv", name + registrationId),
@@ -255,24 +263,26 @@ export function openGrant(doc, code, actor = "provider", now = Date.now()) {
 /* Only fields inside the granted scopes, and only what the role may see. This
  * is the single place a provider view gets its data from. */
 export function buildSharePayload(doc, grant) {
+  /* The stored document has no cached summary: it is derived from the logs. */
+  const summary = summarize(doc, dayKey(Date.now()));
   const scopes = (grant.scopes || []).filter((s) => scopeAllowedForRole(grant.role, s));
   const payload = { scopes, generatedAt: Date.now(), includes: {} };
 
   if (scopes.includes("summary")) {
     payload.includes.summary = true;
     payload.summary = {
-      index: doc.summary && doc.summary.index != null ? doc.summary.index : null,
-      coverage: doc.summary && doc.summary.coverage != null ? doc.summary.coverage : null,
-      partial: Boolean(doc.summary && doc.summary.partial)
+      index: summary.index == null ? null : summary.index,
+      coverage: summary.coverage == null ? null : summary.coverage,
+      partial: Boolean(summary.partial)
     };
   }
   if (scopes.includes("domains")) {
     payload.includes.domains = true;
-    payload.domains = doc.summary && doc.summary.domains ? doc.summary.domains : {};
+    payload.domains = summary.domains || {};
   }
   if (scopes.includes("factors")) {
     payload.includes.factors = true;
-    payload.factors = doc.summary && doc.summary.factors ? doc.summary.factors : {};
+    payload.factors = summary.factors || {};
   }
   if (scopes.includes("flags")) {
     payload.includes.flags = true;
