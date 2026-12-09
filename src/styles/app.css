@@ -1558,3 +1558,21 @@ body.drawer-open {
     display: none !important;
   }
 }
+
+/* The sticky action bar must never sit over the field being edited: reserve its
+ * height inside the form so every control can scroll clear of it. */
+@media (max-width: 900px) {
+  #logForm {
+    padding-bottom: 96px;
+  }
+
+  #logForm input,
+  #logForm select,
+  #logForm .scale {
+    scroll-margin-bottom: 120px;
+  }
+
+  .sticky-actions {
+    box-shadow: 0 -1px 0 var(--line), 0 -8px 24px rgba(9, 17, 22, 0.06);
+  }
+}
