@@ -28,7 +28,9 @@ for (const ref of refs) {
     problems.push(`index.html references a remote asset: ${ref}`);
     continue;
   }
-  if (!existsSync(join(root, ref))) problems.push(`index.html references a missing file: ${ref}`);
+  // Cache-busting queries are not part of the filesystem path.
+  const path = ref.split("?")[0].split("#")[0];
+  if (!existsSync(join(root, path))) problems.push(`index.html references a missing file: ${path}`);
 }
 
 const files = [join(root, "index.html"), join(root, "sw.js"), ...(await walk(join(root, "src")))];
