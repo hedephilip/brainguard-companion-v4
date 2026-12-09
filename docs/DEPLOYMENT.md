@@ -13,11 +13,11 @@ PORT=9000 npm run serve
 
 ## GitHub Pages
 
-1. Push the repository.
-2. Settings → Pages → Source: *Deploy from a branch* → branch `main`, folder `/ (root)`.
-3. Wait for the first build; the app appears at `https://<user>.github.io/<repo>/`.
+Push to `main`. `.github/workflows/pages.yml` runs the test suite, assembles `_site/`, and force-pushes it to the `gh-pages` branch, which Pages serves at `https://<user>.github.io/<repo>/`.
 
-`.nojekyll` is not required because no path starts with an underscore, but adding an empty one avoids surprises if the layout changes.
+Why not `actions/configure-pages` + `actions/deploy-pages`: those actions create the Pages site with the workflow token, and site creation requires repository **admin**, which `GITHUB_TOKEN` never has. Every run failed at *Configure Pages* with `Resource not accessible by integration`, and the deploy job was skipped, leaving a 404 at the published URL. Publishing to a branch only needs `contents: write`, so the pipeline holds no privileged step. The first push that creates `gh-pages` also enables Pages; no repository setting has to be changed by hand.
+
+The assembled site is not a copy of the repository root: it contains `index.html`, `manifest.webmanifest`, `sw.js`, `LICENSE`, `src/`, `docs/` and an empty `.nojekyll`.
 
 ## Any static host
 

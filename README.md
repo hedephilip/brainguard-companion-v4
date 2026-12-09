@@ -50,18 +50,20 @@ Each has a quality gate. A measurement that fails its gate (too few taps, too mu
 
 ## Live demo
 
-**https://raw.githack.com/hedephilip/brainguard-companion-v4/main/index.html?v=4.0.2**
+**https://hedephilip.github.io/brainguard-companion-v4/**
 
-That URL serves the current `main` commit straight from the repository. It is a mirror,
-not a first-party host: the canonical deployment target is GitHub Pages, and the workflow
-in `.github/workflows/pages.yml` is ready to publish it.
+Published by `.github/workflows/pages.yml` on every push to `main`. The workflow runs the
+full test suite, assembles the static site, and force-pushes it to the `gh-pages` branch.
 
-**To activate the canonical URL** (one step, needs repository admin — an Actions token
-cannot do it): Settings → Pages → Source: **GitHub Actions**. The next push to `main`
-deploys to `https://hedephilip.github.io/brainguard-companion-v4/`. The workflow currently
-fails at the "Configure Pages" step with `Resource not accessible by integration`, which
-is GitHub refusing to let a workflow create the Pages site on a repository that has never
-enabled it.
+It deliberately does **not** use `actions/configure-pages` / `actions/deploy-pages`. Those
+actions create the Pages site through the workflow token, which requires repository admin
+rights; the token never has them, so every run failed at *Configure Pages* with
+`Resource not accessible by integration`. Publishing to `gh-pages` needs only
+`contents: write`, which the token legitimately holds, so the pipeline has no privileged
+step to fail.
+
+If you ever re-create this repository, the first push that creates the `gh-pages` branch
+enables Pages automatically. No settings change is required.
 
 ---
 
@@ -102,8 +104,9 @@ npm run verify
 
 Any static host. Upload the paths listed under *Build* and point it at `index.html`.
 
-- **GitHub Pages** — enable Actions as the source (see *Live demo*), then push. The workflow
-  runs the tests, assembles `_site/`, and deploys.
+- **GitHub Pages** — push to `main`. The workflow runs the tests, assembles `_site/`, and
+  force-pushes it to `gh-pages`; Pages serves that branch at
+  `https://<user>.github.io/<repo>/`. No repository-admin step is needed.
 - **Netlify / Cloudflare Pages / Vercel** — build command: none; publish directory: the
   repository root.
 - **Self-hosted** — any web server that serves `.webmanifest` as
