@@ -238,3 +238,29 @@ test("no column header ships an unsubstituted placeholder", () => {
     }
   }
 });
+/* A 1x1 baseline JPEG, enough to exercise the DCTDecode path. */
+const TINY_JPEG =
+  "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==";
+
+test("embeds an attached photo as an image, and skips unreadable data", () => {
+  const base = {
+    t,
+    summary: { index: 50, coverage: 0.5, partial: true, domains: {}, factors: {} },
+    insights: [],
+    sessions: [],
+    checks: [],
+    fingerprint: "abcd-ef01"
+  };
+
+  const withPhoto = buildClinicalReport({ ...base, photo: TINY_JPEG });
+  const text = new TextDecoder("latin1").decode(withPhoto.bytes);
+  assert.ok(text.includes("/Subtype /Image"), "the image object must be written");
+  assert.ok(text.includes("/Filter /DCTDecode"), "JPEG data must not be re-encoded");
+  assert.ok(text.includes("/XObject"), "the page must reference the image resource");
+  assert.ok(text.includes("/Im1"), "the image must be named for its draw call");
+
+  const junk = buildClinicalReport({ ...base, photo: "not-an-image" });
+  const junkText = new TextDecoder("latin1").decode(junk.bytes);
+  assert.ok(!junkText.includes("/Subtype /Image"), "unreadable data must not corrupt the file");
+  assert.ok(junk.bytes.length > 100);
+});

@@ -58,6 +58,7 @@ class Doc {
     this.title = title || "";
     this.footer = footer || [];
     this.pages = [];
+    this.images = [];
     this.newPage();
   }
 
@@ -84,6 +85,34 @@ class Doc {
       );
       this.y -= height;
     }
+  }
+
+  /* Embed a JPEG as a page image. Kept deliberately narrow: only JPEG data
+   * URLs, because that is exactly what the camera produces and DCTDecode can
+   * carry it without re-encoding. Anything else is ignored rather than
+   * silently producing a corrupt file. */
+  photo(dataUrl, { maxWidth = 220, caption = "" } = {}) {
+    const parsed = decodeJpeg(dataUrl);
+    if (!parsed) return false;
+
+    const scale = Math.min(1, maxWidth / parsed.width);
+    const width = parsed.width * scale;
+    const height = parsed.height * scale;
+
+    this.ensure(height + (caption ? 16 : 8));
+    const name = `Im${this.images.length + 1}`;
+    this.images.push({ name, data: parsed.data, width: parsed.width, height: parsed.height });
+
+    const y = this.y - height;
+    this.ops.push(
+      `q ${width.toFixed(2)} 0 0 ${height.toFixed(2)} ${MARGIN.toFixed(2)} ${y.toFixed(2)} cm /${name} Do Q`
+    );
+    this.ops.push(
+      `0.7 0.73 0.75 RG 0.6 w ${MARGIN.toFixed(2)} ${y.toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)} re S`
+    );
+    this.y = y - 8;
+    if (caption) this.line(caption, { size: 7.5, colour: "0.35 0.38 0.4" });
+    return true;
   }
 
   heading(text, size = 13) {
@@ -163,16 +192,29 @@ class Doc {
 
   finish() {
     this.drawFooter();
-    return this.pages.map((ops) => ops.join("\n"));
+    return { contents: this.pages.map((ops) => ops.join("\n")), images: this.images };
   }
 }
 
-function assemble(contents, { title }) {
+function assemble({ contents, images = [] }, { title }) {
   const objects = [];
   const alloc = (body) => {
     objects.push(body);
     return objects.length;
   };
+
+  const allocImage = (image) =>
+    alloc(
+      "<< /Type /XObject /Subtype /Image /Width " +
+        image.width +
+        " /Height " +
+        image.height +
+        " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " +
+        image.data.length +
+        " >>\nstream\n" +
+        image.data +
+        "\nendstream"
+    );
 
   const catalogNum = alloc("<< /Type /Catalog /Pages 2 0 R >>");
   const pagesNum = alloc("PAGES_SLOT");
@@ -184,6 +226,10 @@ function assemble(contents, { title }) {
   );
 
   void fontItalic;
+
+  const imageDict = images
+    .map((image) => `/${image.name} ${allocImage(image)} 0 R`)
+    .join(" ");
 
   const pageNums = [];
   const contentNums = [];
@@ -200,7 +246,9 @@ function assemble(contents, { title }) {
   pageNums.forEach((num, index) => {
     objects[num - 1] =
       `<< /Type /Page /Parent ${pagesNum} 0 R /MediaBox [0 0 ${PAGE.width.toFixed(2)} ${PAGE.height.toFixed(2)}] ` +
-      `/Resources << /Font << /F1 ${fontRegular} 0 R /F2 ${fontBold} 0 R /F3 ${fontItalic} 0 R >> >> ` +
+      `/Resources << /Font << /F1 ${fontRegular} 0 R /F2 ${fontBold} 0 R /F3 ${fontItalic} 0 R >>` +
+      (imageDict ? ` /XObject << ${imageDict} >>` : "") +
+      ` >> ` +
       `/Contents ${contentNums[index]} 0 R >>`;
   });
 
@@ -404,8 +452,15 @@ export function buildClinicalReport(spec) {
     else if (block.kind === "space") doc.space(block.height);
   }
 
-  const contents = doc.finish();
-  return { bytes: assemble(contents, { title: t("rep_title") }), pages: contents.length };
+  /* The trauma photo is evidence, not a diagnosis: it is placed with a caption
+   * saying so, and silently skipped when the data is not a readable JPEG. */
+  if (spec.photo) {
+    doc.heading(t("rep_photo_head"), 11);
+    doc.photo(spec.photo, { caption: t("rep_photo_caption") });
+  }
+
+  const built = doc.finish();
+  return { bytes: assemble(built, { title: t("rep_title") }), pages: built.contents.length };
 }
 
 export function toBlob(bytes) {
@@ -426,3 +481,59 @@ export function downloadBytes(bytes, filename) {
 
 /* Exported so the submission builder can reuse the same layout engine. */
 export { Doc, assemble };
+
+/* ------------------------------------------------------------------ images */
+
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+function base64ToBinary(base64) {
+  let out = "";
+  let buffer = 0;
+  let bits = 0;
+  for (let i = 0; i < base64.length; i += 1) {
+    const char = base64[i];
+    if (char === "=") break;
+    const value = B64.indexOf(char);
+    if (value < 0) continue;
+    buffer = (buffer << 6) | value;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out += String.fromCharCode((buffer >> bits) & 0xff);
+    }
+  }
+  return out;
+}
+
+/* Reads the JPEG frame header for the real pixel size, so the image is placed
+ * at its true aspect ratio instead of a guess. */
+function jpegSize(binary) {
+  let i = 2;
+  while (i < binary.length - 9) {
+    if (binary.charCodeAt(i) !== 0xff) {
+      i += 1;
+      continue;
+    }
+    const marker = binary.charCodeAt(i + 1);
+    const length = (binary.charCodeAt(i + 2) << 8) | binary.charCodeAt(i + 3);
+    const isFrame =
+      marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+    if (isFrame) {
+      const height = (binary.charCodeAt(i + 5) << 8) | binary.charCodeAt(i + 6);
+      const width = (binary.charCodeAt(i + 7) << 8) | binary.charCodeAt(i + 8);
+      return { width, height };
+    }
+    if (length <= 0) break;
+    i += 2 + length;
+  }
+  return null;
+}
+
+export function decodeJpeg(dataUrl) {
+  if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/jpeg;base64,")) return null;
+  const binary = base64ToBinary(dataUrl.slice("data:image/jpeg;base64,".length));
+  if (!binary) return null;
+  const size = jpegSize(binary);
+  if (!size || !size.width || !size.height) return null;
+  return { data: binary, width: size.width, height: size.height };
+}

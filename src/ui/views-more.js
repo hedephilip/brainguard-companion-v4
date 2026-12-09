@@ -258,6 +258,7 @@ export function report(ctx) {
             insights: flags,
             sessions: options.sensors ? sessions : [],
             checks: options.checks ? checks : [],
+            photo,
             fingerprint,
             ruleset: RULESET.version,
             generatedAt: new Date(),
