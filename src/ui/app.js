@@ -14,12 +14,14 @@ import { clinic } from "./views-clinic.js";
 import { report, privacy, lockScreen } from "./views-more.js";
 import { sharing, providers } from "./views-share.js";
 import { settings, applyA11y, a11yOf } from "./views-settings.js";
+import { tapcheck } from "./views-tapcheck.js";
 import { BUILD, buildMismatch } from "../core/version.js";
 import { EMERGENCY_NUMBERS } from "../domain/firstaid.js";
 
 const ROUTES = [
   { id: "today", icon: "home", titleKey: "nav_today", subKey: "sub_today", view: today },
   { id: "log", icon: "log", titleKey: "nav_log", subKey: "sub_log", view: log },
+  { id: "tapcheck", icon: "tap", titleKey: "nav_tapcheck", subKey: "sub_tapcheck", view: tapcheck },
   { id: "check", icon: "pulse", titleKey: "nav_check", subKey: "sub_check", view: check },
   { id: "firstaid", icon: "heart", titleKey: "nav_firstaid", subKey: "sub_firstaid", view: firstaid },
   { id: "trends", icon: "chart", titleKey: "nav_trends", subKey: "sub_trends", view: trends },
@@ -506,6 +508,22 @@ function bindGlobal() {
   }
 }
 
+/* The hosted copy is a demonstration. The complete build lives on the owner's
+ * machine, so the site says so rather than implying it is the production
+ * service. */
+function markDemoBuild() {
+  const host = location.hostname;
+  const hosted = host.endsWith("github.io") || host.endsWith("githack.com");
+  if (!hosted) return;
+  const footer = document.querySelector("footer");
+  if (!footer || footer.querySelector(".demo-chip")) return;
+  const chip = document.createElement("span");
+  chip.className = "pill warn demo-chip";
+  chip.textContent = "Demo build - not a clinical service";
+  chip.style.marginLeft = "8px";
+  footer.appendChild(chip);
+}
+
 function boot() {
   /* A stale tab can run old modules beside a new shell. Reload once to converge
    * rather than rendering a half-updated app. */
@@ -523,6 +541,7 @@ function boot() {
   store = createStore();
   applyTheme(store.get().profile.theme || "system");
   applyA11y(a11yOf(store.get()));
+  markDemoBuild();
   locked = store.isLocked();
 
   buildNav();
