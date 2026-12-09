@@ -82,6 +82,11 @@ function capturePhoto(doc, onDone) {
   }
 
   let stream = null;
+  /* If the browser has already blocked the camera, say so plainly instead of
+   * showing a capture prompt that can never succeed. */
+  const blocked = navigator.permissions && navigator.permissions.query
+    ? navigator.permissions.query({ name: "camera" }).then((p) => p.state === "denied").catch(() => false)
+    : Promise.resolve(false);
   const stop = () => {
     if (stream) stream.getTracks().forEach((track) => track.stop());
     stream = null;
@@ -127,16 +132,22 @@ function capturePhoto(doc, onDone) {
     onMount: (root) => {
       const video = root.querySelector("#pcVideo");
       const status = root.querySelector("#pcCamStatus");
-      navigator.mediaDevices
-        .getUserMedia({ video: { facingMode: "environment" }, audio: false })
+      blocked.then((isBlocked) => {
+        if (isBlocked) {
+          status.textContent = t("pc_camera_blocked");
+          return null;
+        }
+        return navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      })
         .then((media) => {
+          if (!media) return null;
           stream = media;
           video.srcObject = media;
           return video.play().catch(() => {});
         })
         .catch((error) => {
           const denied = error && (error.name === "NotAllowedError" || error.name === "SecurityError");
-          status.textContent = denied ? t("pc_camera_denied") : t("pc_camera_unavailable");
+          status.textContent = denied ? t("pc_camera_blocked") : t("pc_camera_unavailable");
         });
       const observer = new MutationObserver(() => {
         if (!document.body.contains(video)) {

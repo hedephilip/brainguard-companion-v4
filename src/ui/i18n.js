@@ -814,6 +814,7 @@ export const STRINGS = {
   pc_photo_alt: "Photo you attached to this check",
   pc_camera_wait: "Hold still for a moment, then tap again.",
   pc_camera_denied: "Camera permission is blocked. You can continue without a photo.",
+  pc_camera_blocked: "The camera is blocked in your browser settings, so a photo cannot be taken here. You can continue without one.",
   pc_camera_unavailable: "The camera is not available on this device. You can continue without a photo.",
   pc_photo_too_big: "That photo is too large to store. Try again, closer to the subject.",
   pc_result_title: "What to do now",
