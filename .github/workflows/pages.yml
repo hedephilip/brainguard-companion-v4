@@ -36,6 +36,7 @@ jobs:
           cp -r index.html manifest.webmanifest sw.js LICENSE _site/
           cp -r src _site/src
           cp -r docs _site/docs
+          cp -r downloads _site/downloads
           printf '' > _site/.nojekyll
 
       - name: Publish to the gh-pages branch
