@@ -209,7 +209,10 @@ export function care(ctx) {
           ${consults.length
             ? `<ul class="plain" style="margin-top:var(--s-3)">${consults
                 .slice(0, 5)
-                .map((c) => `<li>${esc(c.reason)} · ${esc(c.urgency)} · ${esc(fmtDateTime(c.createdAt))}</li>`)
+                .map(
+                  (c) =>
+                    `<li>${esc(c.reason)} · ${esc(t(`care_urgency_${c.urgency}`))} · ${esc(fmtDateTime(c.createdAt))}</li>`
+                )
                 .join("")}</ul>`
             : ""}
         </section>

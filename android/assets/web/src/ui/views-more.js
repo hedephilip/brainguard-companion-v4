@@ -251,6 +251,12 @@ export function report(ctx) {
         try {
           const fresh = summarize(ctx.store.get(), dayKey(Date.now()));
           const fingerprint = await shortFingerprint(ctx.store.fingerprintString());
+          const withPhoto = ctx.store
+            .get()
+            .checks.slice()
+            .reverse()
+            .find((entry) => entry && entry.photo);
+          const photo = withPhoto ? withPhoto.photo : null;
           const result = buildClinicalReport({
             t,
             profile: ctx.store.get().profile,
