@@ -264,3 +264,43 @@ test("embeds an attached photo as an image, and skips unreadable data", () => {
   assert.ok(!junkText.includes("/Subtype /Image"), "unreadable data must not corrupt the file");
   assert.ok(junk.bytes.length > 100);
 });
+
+test("camera captures reach the clinician document", () => {
+  const base = {
+    t,
+    summary: { index: 50, coverage: 0.5, partial: true, domains: {}, factors: {} },
+    insights: [],
+    sessions: [],
+    checks: [],
+    fingerprint: "abcd-ef01"
+  };
+
+  const captures = [
+    {
+      ts: Date.UTC(2026, 11, 9),
+      region: "eyes",
+      signs: ["conjunctival_pallor"],
+      level: "urgent",
+      flash: false,
+      quality: [],
+      photo: null
+    }
+  ];
+
+  const withCapture = clinicalReportModel({ ...base, captures });
+  const heading = withCapture.find((b) => b.kind === "heading" && b.text === t("rep_captures_head"));
+  assert.ok(heading, "the report must carry a camera captures section");
+
+  const table = withCapture.find((b) => b.kind === "table" && b.rows.some((r) => r.includes(t("cap_t_eyes"))));
+  assert.ok(table, "the capture must appear as a table row");
+  const row = table.rows.find((r) => r.includes(t("cap_t_eyes")));
+  assert.ok(row.includes(t("cap_sign_conjunctival_pallor")), "the reported sign must be named");
+  assert.ok(row.includes(t("level_urgent")), "the level must travel with the row");
+  assert.ok(row.includes(t("rep_flash_no")), "the flash flag must be recorded");
+
+  const empty = clinicalReportModel({ ...base, captures: [] });
+  assert.ok(
+    !empty.some((b) => b.kind === "heading" && b.text === t("rep_captures_head")),
+    "an empty section must not be printed"
+  );
+});
