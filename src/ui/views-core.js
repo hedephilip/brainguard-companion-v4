@@ -217,21 +217,10 @@ export function today(ctx) {
           <h2>${esc(t("t_domains"))}</h2>
           <span class="tag">${esc(t("t_coverage", { p: Math.round(summary.coverage * 100) }))}</span>
         </div>
-        <div style="display:flex;gap:var(--s-5);align-items:center;flex-wrap:wrap;justify-content:center">
-          ${radarSvg(
-            Object.fromEntries(DOMAINS.map((d) => [d.id, summary.domains[d.id] ? summary.domains[d.id].value : null])),
-            DOMAIN_LABELS()
-          )}
-          <ul style="display:grid;gap:6px;min-width:180px;flex:1">
-            ${DOMAINS.map((d) => {
-              const value = summary.domains[d.id] ? summary.domains[d.id].value : null;
-              return `<li style="display:flex;justify-content:space-between;font-size:var(--fs-13)">
-                <span style="color:var(--ink-2)">${esc(t(d.labelKey))}</span>
-                <span style="font-family:var(--font-num);font-weight:600">${value == null ? "—" : Math.round(value)}</span>
-              </li>`;
-            }).join("")}
-          </ul>
-        </div>
+        ${radarSvg(
+          Object.fromEntries(DOMAINS.map((d) => [d.id, summary.domains[d.id] ? summary.domains[d.id].value : null])),
+          DOMAIN_LABELS()
+        )}
       </section>
 
       <section class="section card">
