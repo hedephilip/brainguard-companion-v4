@@ -1523,14 +1523,12 @@ body.drawer-open {
 
 /* sticky mobile action bar inside long forms */
 @media (max-width: 900px) {
+  /* Deliberately not sticky: a floating action bar overlapped the field being
+   * edited (the systolic input lost its centre to the bar at 390px). A button
+   * that needs a scroll is better than a control that blocks input. */
   .sticky-actions {
-    position: sticky;
-    bottom: 68px;
-    z-index: 15;
-    margin: var(--s-4) calc(var(--s-4) * -1) 0;
-    padding: var(--s-3) var(--s-4);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(8px);
+    margin: var(--s-5) 0 0;
+    padding-top: var(--s-4);
     border-top: 1px solid var(--line);
   }
 }
