@@ -132,3 +132,30 @@ test("diffSummary returns null without a previous snapshot", () => {
   assert.equal(diffSummary(null, { index: 1 }), null);
   assert.equal(diffSummary({ index: 1 }, null), null);
 });
+
+test("an above-target reading does not claim symptoms the user never reported", async () => {
+  const { STRINGS } = await import("../src/ui/i18n.js");
+  const logs = daysBack(3, { sleepH: 8 });
+  logs[logs.length - 1].bpSys = 145;
+  logs[logs.length - 1].bpDia = 92;
+  const card = insights({ logs, sessions: [], today: TODAY }).find((i) => i.id === "bp_high");
+  assert.ok(card, "expected an above-target card");
+  assert.equal(card.bodyKey, "in_bp_high_b");
+  assert.ok(!/reported symptoms/i.test(STRINGS[card.bodyKey]), "copy must not assert an unanswered symptom question");
+});
+
+test("a crisis reading branches on the symptom answer", async () => {
+  const { STRINGS } = await import("../src/ui/i18n.js");
+  const base = daysBack(3, { sleepH: 8 });
+  const last = base[base.length - 1];
+  last.bpSys = 186;
+  last.bpDia = 124;
+
+  const calm = insights({ logs: base, sessions: [], today: TODAY }).find((i) => i.id === "bp_crisis");
+  assert.equal(calm.bodyKey, "in_bp_b_calm");
+
+  last.bpSymptoms = "yes";
+  const urgent = insights({ logs: base, sessions: [], today: TODAY }).find((i) => i.id === "bp_crisis");
+  assert.equal(urgent.bodyKey, "in_bp_b");
+  assert.ok(/emergency services/i.test(STRINGS[urgent.bodyKey]));
+});

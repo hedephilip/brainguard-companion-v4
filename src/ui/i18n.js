@@ -533,6 +533,8 @@ export const STRINGS = {
   /* insight copy — referenced by id from src/domain/insights.js */
   in_bp_t: "Blood pressure is above target",
   in_bp_b: "Your latest reading was {v}, and you reported symptoms with it. Call emergency services now.",
+  in_bp_high_t: "Blood pressure is above target",
+  in_bp_high_b: "Your latest reading was {v}. Above 140/90 is the range where treatment targets change. Book a review, keep logging, and answer the symptom question if the reading goes above 180/120.",
   in_bp_b_calm: "Your latest reading was {v} with no symptoms reported. This is severe hypertension: contact your clinician promptly, do not wait for a routine appointment.",
   q_bp_symptoms: "Symptoms with that reading",
   bp_no_symptoms: "None of these",

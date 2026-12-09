@@ -179,8 +179,8 @@ export function insights(context) {
         id: "bp_high",
         sev: "act",
         domain: "heart",
-        titleKey: "in_bp_t",
-        bodyKey: "in_bp_b",
+        titleKey: "in_bp_high_t",
+        bodyKey: "in_bp_high_b",
         vars: { v: `${sys}/${dia}` },
         drivers: [
           { key: "bp", dir: -1 },
