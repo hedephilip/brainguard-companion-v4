@@ -2375,3 +2375,155 @@ main section {
   scroll-margin-top: 84px;
 }
 
+
+/* -------------------------------------------------- domain legend: contrast
+ * The legend is the only place the five domain names are readable, so it now
+ * carries a deliberate red accent. Two reds are defined because a single red
+ * cannot clear 4.5:1 against both the white and the near-black surface.
+ */
+:root {
+  --legend-ink: #b3122a;      /* 6.4:1 on white */
+  --legend-ink-soft: #8d0d21;
+}
+
+html[data-theme="dark"] {
+  --legend-ink: #ff6b6b;      /* 6.1:1 on #0c1418 */
+  --legend-ink-soft: #ff9a9a;
+}
+
+html[data-contrast="high"] {
+  --legend-ink: #ff3b3b;
+  --legend-ink-soft: #ff8080;
+}
+
+/* ------------------------------------------- domain legend: no more clipping
+ * The grid forced two 140px columns inside a card that is often narrower than
+ * 300px on a phone, so the list overflowed its parent and both edges were cut
+ * ("ood and mind", "Hearinc"). One flexible column can never overflow.
+ */
+.radar-legend {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 520px) {
+  .radar-legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.radar-legend li {
+  min-width: 0;
+  color: var(--legend-ink);
+  font-weight: 600;
+}
+
+.radar-legend li > span:not(.dot):not(.val) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.radar-legend .val {
+  color: var(--legend-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.radar-legend .dot {
+  background: var(--legend-ink);
+}
+
+@media (max-width: 519px) {
+  .radar-wrap > svg {
+    max-width: 200px;
+  }
+}
+
+/* ------------------------------------------------------ game-feel layer
+ * Screen furniture arrives with a short rise so navigation reads as movement
+ * rather than a repaint. Delays are capped and everything yields to the
+ * reduced-motion preference below.
+ */
+@keyframes bg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bg-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+main > section,
+main > .stack > * {
+  animation: bg-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+main > section:nth-child(2),
+main > .stack > *:nth-child(2) { animation-delay: 0.04s; }
+main > section:nth-child(3),
+main > .stack > *:nth-child(3) { animation-delay: 0.08s; }
+main > section:nth-child(4),
+main > .stack > *:nth-child(4) { animation-delay: 0.12s; }
+main > section:nth-child(n + 5),
+main > .stack > *:nth-child(n + 5) { animation-delay: 0.16s; }
+
+/* Buttons get a physical edge so a press reads as depth, not just colour. */
+.btn {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 16%, transparent),
+    0 1px 2px color-mix(in srgb, #000 22%, transparent);
+}
+
+.btn:active {
+  box-shadow: inset 0 2px 4px color-mix(in srgb, #000 28%, transparent);
+  transform: translateY(1px) scale(0.985);
+}
+
+@media (hover: hover) {
+  .pc-card:hover,
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px color-mix(in srgb, #000 16%, transparent);
+  }
+
+  .btn:hover {
+    filter: brightness(1.04);
+  }
+}
+
+/* A live streak should feel alive, but only briefly. */
+#streakPill:not(.pill--quiet) {
+  animation: bg-pulse 2.4s ease-out 2;
+}
+
+.pill.ok,
+.pill.warn {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+html[data-motion="reduced"] main > section,
+html[data-motion="reduced"] main > .stack > *,
+html[data-motion="reduced"] #streakPill {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > section,
+  main > .stack > *,
+  #streakPill {
+    animation: none !important;
+  }
+}
+
