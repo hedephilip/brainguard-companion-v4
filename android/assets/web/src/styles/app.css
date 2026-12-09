@@ -2180,3 +2180,198 @@ ul.plain {
 .sidebar {
   gap: var(--s-3);
 }
+
+/* ------------------------------------------------------ header overflow
+ * The title and subtitle were laid out in a single non-shrinking row, so on a
+ * phone the heading ran under the menu button and its second line collided with
+ * the divider, while the streak chip was pushed off the right edge.
+ */
+.topbar {
+  align-items: flex-start;
+  min-height: 64px;
+  height: auto;
+  padding-block: var(--s-3);
+  gap: var(--s-2);
+}
+
+.topbar-left {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.titlebox {
+  min-width: 0;
+}
+
+#pageTitle {
+  margin: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#pageSub {
+  margin: 2px 0 0;
+  line-height: 1.35;
+}
+
+.topbar-right {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  #pageTitle {
+    font-size: 1.18rem;
+  }
+
+  /* On a phone the subtitle is the first thing that can go: the title already
+   * says where you are. */
+  #pageSub {
+    display: none;
+  }
+
+  #streakPill {
+    max-width: 104px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* --------------------------------------------------- card head wrapping
+ * "0% of the model covered" was clipped because the head could not wrap.
+ */
+.card-head {
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-3);
+}
+
+.card-head > div {
+  min-width: 0;
+}
+
+.card-head > div > p {
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------ radar with legend
+ * Labels were drawn at 1.16x the radius, which put them outside the viewBox and
+ * clipped words ("ed motion", "Sleep and"). The legend below carries them
+ * instead, and the chart keeps the full square.
+ */
+.radar-wrap {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: center;
+}
+
+.radar-wrap > svg {
+  max-width: 240px;
+  width: 100%;
+  height: auto;
+}
+
+.radar-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px var(--s-3);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.radar-legend li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: max(0.85rem, var(--fs-12));
+  color: var(--ink-2);
+}
+
+.radar-legend .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+
+.radar-legend .val {
+  margin-left: auto;
+  font-family: var(--font-num, ui-monospace, monospace);
+  font-weight: 700;
+  color: var(--ink-1);
+}
+
+/* --------------------------------------------------- game-like interaction
+ * Press states and a short motion cue make taps feel physical. Everything here
+ * is disabled under reduced-motion, and nothing animates for longer than a tap.
+ */
+.card,
+.pc-card,
+.btn,
+.choice,
+.gm-move {
+  transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.pc-card:active,
+.choice:active,
+.gm-move:active {
+  transform: scale(0.965);
+}
+
+.btn:active {
+  transform: scale(0.955);
+}
+
+.gm-progress > i {
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pc-card:focus-visible,
+.choice:focus-visible,
+.btn:focus-visible {
+  transform: translateY(-1px);
+}
+
+/* A brief highlight when a check is saved, so the action has a visible result
+ * beyond a toast. */
+@keyframes bg-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.just-saved {
+  animation: bg-pop 0.42s ease;
+}
+
+html[data-motion="reduced"] .just-saved,
+html[data-motion="reduced"] .pc-card,
+html[data-motion="reduced"] .btn,
+html[data-motion="reduced"] .gm-progress > i {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .just-saved { animation: none; }
+  .pc-card:active, .btn:active, .choice:active, .gm-move:active { transform: none; }
+}
+
+/* ---------------------------------------------------------- section rhythm */
+main > * + * {
+  margin-top: var(--s-4);
+}
+
+/* Keep section headings clear of anything sticky above them. */
+main section {
+  scroll-margin-top: 84px;
+}
+

@@ -877,8 +877,11 @@ export const STRINGS = {
 };
 
 export function t(key, vars) {
-  let value = STRINGS[key];
-  if (value === undefined) value = key;
+  /* A missing key must degrade to readable text, never throw while
+   * interpolating: t(undefined, {...}) used to reach undefined.split(). */
+  if (typeof key !== "string") return "";
+  const raw = STRINGS[key];
+  let value = typeof raw === "string" ? raw : key;
   if (vars) {
     for (const [name, replacement] of Object.entries(vars)) {
       value = value.split(`{${name}}`).join(String(replacement));

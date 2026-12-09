@@ -159,7 +159,7 @@ export function sharing(ctx) {
       <tr>
         <td>${entry.seq}</td>
         <td>${esc(fmtDateTime(entry.at))}</td>
-        <td>${esc(t(`audit_${entry.action.split(":")[0]}`) || entry.action)}${entry.action.includes(":") ? `<br><span class="tag">${esc(entry.action.split(":")[1])}</span>` : ""}</td>
+        <td>${esc(t(`audit_${String(entry.action || "").split(":")[0]}`) || entry.action || "")}${String(entry.action || "").includes(":") ? `<br><span class="tag">${esc(String(entry.action).split(":")[1])}</span>` : ""}</td>
         <td>${esc(entry.detail)}</td>
         <td><span class="mono tag">${esc(entry.hash.slice(0, 8))}</span></td>
       </tr>`

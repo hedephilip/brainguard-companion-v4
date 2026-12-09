@@ -141,22 +141,25 @@ export function radarSvg(domains, labels, { size = 220 } = {}) {
     })
     .join("");
 
-  const tags = entries
-    .map((key, i) => {
-      const [x, y] = point(i, 1.16);
-      const anchor = Math.abs(x - cx) < 6 ? "middle" : x > cx ? "start" : "end";
-      return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${anchor}"
-                    font-size="9" fill="var(--ink-3)" font-family="inherit">${esc(labels[key] || key)}</text>`;
+  const legend = `<ul class="radar-legend">${entries
+    .map((key) => {
+      const value = domains[key];
+      return `<li><span class="dot" aria-hidden="true"></span><span>${esc(labels[key] || key)}</span><span class="val">${
+        value == null ? "—" : Math.round(value)
+      }</span></li>`;
     })
-    .join("");
+    .join("")}</ul>`;
 
   return `
-    <svg viewBox="0 0 ${size} ${size}" width="100%" style="max-width:${size}px" role="img"
-         aria-label="Domain scores: ${esc(entries.map((k) => `${labels[k] || k} ${domains[k] == null ? "no data" : domains[k]}`).join(", "))}">
-      ${rings}${axes}
-      <polygon points="${values}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
-      ${dots}${tags}
-    </svg>`;
+    <div class="radar-wrap">
+      <svg viewBox="0 0 ${size} ${size}" role="img"
+           aria-label="Domain scores: ${esc(entries.map((k) => `${labels[k] || k} ${domains[k] == null ? "no data" : domains[k]}`).join(", "))}">
+        ${rings}${axes}
+        <polygon points="${values}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+        ${dots}
+      </svg>
+      ${legend}
+    </div>`;
 }
 
 export function sparkSvg(points, { height = 42, colour = "var(--accent)" } = {}) {

@@ -526,6 +526,26 @@ function markDemoBuild() {
   footer.appendChild(chip);
 }
 
+/* A tap should feel like a tap. Suppressed entirely under reduced motion. */
+function wireHaptics() {
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      const hit = event.target.closest("button, .btn, .pc-card, .choice, .gm-move, a");
+      if (!hit) return;
+      if (document.documentElement.getAttribute("data-motion") === "reduced") return;
+      if (typeof navigator.vibrate === "function") {
+        try {
+          navigator.vibrate(8);
+        } catch {
+          /* Vibration is a nicety, never a dependency. */
+        }
+      }
+    },
+    { passive: true }
+  );
+}
+
 function boot() {
   /* A stale tab can run old modules beside a new shell. Reload once to converge
    * rather than rendering a half-updated app. */
@@ -544,6 +564,7 @@ function boot() {
   applyTheme(store.get().profile.theme || "system");
   applyA11y(a11yOf(store.get()));
   markDemoBuild();
+  wireHaptics();
   locked = store.isLocked();
 
   buildNav();
