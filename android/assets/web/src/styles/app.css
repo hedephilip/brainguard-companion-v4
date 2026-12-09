@@ -2164,3 +2164,19 @@ ul.plain {
   background: var(--line);
   border-radius: 999px;
 }
+
+/* Fifteen routes need to fit a typical laptop viewport without scrolling, and a
+ * scrollable nav put the last item under the footer button. A 36px row still
+ * clears the WCAG 2.2 24px target-size floor while reclaiming the ~60px needed. */
+.sidebar .nav {
+  gap: 0;
+}
+
+.sidebar .nav a {
+  min-height: 36px;
+  padding: 6px var(--s-3);
+}
+
+.sidebar {
+  gap: var(--s-3);
+}
