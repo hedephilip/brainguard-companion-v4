@@ -2693,3 +2693,31 @@ html[data-motion="reduced"] #streakPill {
   .radar-wrap > svg { max-width: 200px; }
   .card { padding-left: var(--s-3); padding-right: var(--s-3); }
 }
+
+/* ------------------------------------------------------------ dialog footer
+ * On a phone the onboarding dialog is taller than the viewport, so its action
+ * row sat below the fold: a new user's first screen ended in a scroll hunt.
+ * The shell is now a column whose body scrolls, keeping the actions reachable
+ * at any height (short phones, landscape, large text).
+ */
+.modal-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(86vh, 720px);
+  max-height: min(92dvh, 760px);
+  overflow: hidden;
+}
+
+.modal-shell .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal-shell .modal-actions {
+  flex: none;
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line-soft);
+}
