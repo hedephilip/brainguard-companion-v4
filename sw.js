@@ -8,7 +8,7 @@
  * so a renamed module fails the build rather than 404ing for a user offline.
  */
 
-const VERSION = "5.5.1";
+const VERSION = "5.5.2";
 const CACHE = `brainguard-${VERSION}`;
 
 const ASSETS = [
@@ -47,7 +47,8 @@ const ASSETS = [
   "./src/ui/views-care.js",
   "./src/ui/views-capture.js",
   "./src/ui/camera.js",
-  "./src/ui/app.js"
+  "./src/ui/app.js",
+  "./src/ui/theme.js"
 ];
 
 self.addEventListener("install", (event) => {

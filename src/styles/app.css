@@ -2681,3 +2681,15 @@ html[data-motion="reduced"] #streakPill {
   color: #7A1D14;
   margin-bottom: var(--s-2);
 }
+
+/* ------------------------------------------------- narrow-phone hardening
+ * 360 px is the common floor, but small Android devices report 320-340. The
+ * legend drops to one column and the settings grid stacks so nothing has to
+ * squeeze or clip at that width.
+ */
+@media (max-width: 344px) {
+  .radar-legend { grid-template-columns: 1fr; }
+  .set-grid { grid-template-columns: 1fr; }
+  .radar-wrap > svg { max-width: 200px; }
+  .card { padding-left: var(--s-3); padding-right: var(--s-3); }
+}

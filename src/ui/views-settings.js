@@ -8,6 +8,8 @@
 import { t } from "./i18n.js";
 import { card, esc, toast, banner } from "./components.js";
 
+import { applyTheme } from "./theme.js";
+
 export const DEFAULT_A11Y = {
   scale: 100,
   contrast: "standard",
@@ -103,6 +105,18 @@ export function settings(ctx) {
               { value: "reduced", label: t("set_reduced") }
             ]
           })}
+
+          ${choiceGroup({
+            name: "theme",
+            legend: t("set_theme"),
+            hint: t("set_theme_hint"),
+            current: ctx.store.get().profile.theme || "system",
+            options: [
+              { value: "system", label: t("set_theme_system") },
+              { value: "light", label: t("set_theme_light") },
+              { value: "dark", label: t("set_theme_dark") }
+            ]
+          })}
         </div>
 
         <div class="preview-box" id="a11yPreview" aria-live="polite">
@@ -113,6 +127,7 @@ export function settings(ctx) {
 
         <div class="row-actions">
           <button class="btn ghost" type="button" id="resetA11y">${esc(t("set_reset"))}</button>
+          <button class="btn ghost" type="button" id="checkUpdate">${esc(t("set_update"))}</button>
         </div>
       </section>
 
@@ -137,10 +152,41 @@ export function settings(ctx) {
         input.addEventListener("change", () => {
           const name = input.getAttribute("name");
           const raw = input.value;
+
+          /* Theme lives on the profile, not in the a11y block, and it applies
+           * immediately rather than on the next render. */
+          if (name === "theme") {
+            ctx.store.setProfile({ theme: raw });
+            applyTheme(raw);
+            root.querySelectorAll(".choice").forEach((label) => {
+              label.classList.toggle("is-on", label.querySelector("input").checked);
+            });
+            toast(t("set_saved"), "success");
+            return;
+          }
+
           const value = name === "scale" ? Number(raw) : raw;
           save({ [name]: value });
         });
       });
+
+      const update = root.querySelector("#checkUpdate");
+      if (update) {
+        update.addEventListener("click", async () => {
+          if (!("serviceWorker" in navigator)) {
+            toast(t("set_update_unavailable"), "warning");
+            return;
+          }
+          try {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) await reg.update();
+            toast(t("set_update_checking"), "info");
+            setTimeout(() => location.reload(), 1200);
+          } catch {
+            toast(t("set_update_failed"), "warning");
+          }
+        });
+      }
 
       const reset = root.querySelector("#resetA11y");
       if (reset) {
@@ -148,6 +194,9 @@ export function settings(ctx) {
           save({ ...DEFAULT_A11Y });
           root.querySelectorAll('input[type="radio"]').forEach((input) => {
             const name = input.getAttribute("name");
+            /* Reset restores accessibility defaults only; it must not silently
+             * change the theme the person chose. */
+            if (name === "theme") return;
             const value = DEFAULT_A11Y[name];
             input.checked = String(value) === input.value;
             input.closest(".choice").classList.toggle("is-on", input.checked);

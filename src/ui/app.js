@@ -18,6 +18,7 @@ import { tapcheck } from "./views-tapcheck.js";
 import { capture } from "./views-capture.js";
 import { care } from "./views-care.js";
 import { BUILD, buildMismatch } from "../core/version.js";
+import { applyTheme as applyThemeShared, nextTheme } from "./theme.js";
 import { EMERGENCY_NUMBERS } from "../domain/firstaid.js";
 
 const ROUTES = [
@@ -40,7 +41,7 @@ const ROUTES = [
 ];
 
 const TAB_ROUTES = ["today", "log", "check", "trends", "plan"];
-const THEMES = ["system", "light", "dark"];
+/* Theme constants now live in theme.js so the settings screen can share them. */
 
 let store = null;
 let current = "today";
@@ -52,22 +53,12 @@ let firstPaint = true;
 /* ------------------------------------------------------------------ theme */
 
 function applyTheme(theme) {
-  const root = document.documentElement;
-  if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
-  else root.removeAttribute("data-theme");
-
-  const button = document.getElementById("themeBtn");
-  if (button) {
-    const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
-    button.setAttribute("aria-label", `Theme: ${theme}. Switch to ${next}`);
-    const use = button.querySelector("use");
-    if (use) use.setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
-  }
+  applyThemeShared(theme);
 }
 
 function cycleTheme() {
   const doc = store.get();
-  const next = THEMES[(THEMES.indexOf(doc.profile.theme || "system") + 1) % THEMES.length];
+  const next = nextTheme(doc.profile.theme || "system");
   store.setProfile({ theme: next });
   applyTheme(next);
   toast(`Theme: ${next}`);
@@ -578,8 +569,39 @@ function boot() {
     scheduleReminder();
   }
 
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+  /* Service workers need a secure context. https covers the hosted demo, and
+   * http://127.0.0.1 is also a secure context — the Android shell serves over
+   * it, so excluding it meant the APK never got offline caching at all. */
+  const swSecure =
+    "serviceWorker" in navigator &&
+    (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost");
+
+  if (swSecure) {
+    navigator.serviceWorker
+      .register("sw.js")
+      .then((reg) => {
+        /* Ask for a fresh worker on launch and whenever the app returns to the
+         * foreground. A phone holding an old bundle looks exactly like a broken
+         * layout, so it has to converge without the user knowing to clear data. */
+        reg.update().catch(() => {});
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") reg.update().catch(() => {});
+        });
+      })
+      .catch(() => {});
+
+    let converged = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (converged) return;
+      try {
+        if (sessionStorage.getItem("bgSwReload") === BUILD) return;
+        sessionStorage.setItem("bgSwReload", BUILD);
+      } catch {
+        /* Private mode without storage: converge once anyway. */
+      }
+      converged = true;
+      location.reload();
+    });
   }
 
   // The lock button is only meaningful once a passphrase exists.
