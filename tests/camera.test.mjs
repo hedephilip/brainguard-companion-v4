@@ -159,3 +159,17 @@ test("the manifest declares an optional front camera", () => {
     "the front lens must stay optional so rear-only hardware still installs"
   );
 });
+
+test("every domain helper the view uses is actually imported", () => {
+  // A missing import is invisible to Node tests (the view needs a DOM) and only
+  // fails in the browser, which is exactly how `lensFor` slipped through.
+  const view = fs.readFileSync("src/ui/views-capture.js", "utf8");
+  const block = view.match(/import\s*\{([\s\S]*?)\}\s*from\s*"\.\.\/domain\/capture\.js"/);
+  assert.ok(block, "the view must import from the capture domain");
+  const imported = block[1].split(",").map((s) => s.trim()).filter(Boolean);
+  assert.ok(imported.length > 0, "import list must not be empty");
+
+  for (const name of ["lensFor", "presetFor", "torchAdvice", "assessFrame", "evaluateSign", "escalate", "signsForRegion"]) {
+    assert.ok(imported.includes(name), `${name} is used by the view and must be imported`);
+  }
+});

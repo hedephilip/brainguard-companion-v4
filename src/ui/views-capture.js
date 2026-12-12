@@ -22,6 +22,7 @@ import {
   assessFrame,
   escalate,
   evaluateSign,
+  lensFor,
   presetFor,
   signsForRegion,
   torchAdvice
@@ -293,6 +294,8 @@ export function capture(ctx) {
       const shootBtn = root.querySelector("#capShoot");
       const retakeBtn = root.querySelector("#capRetake");
 
+      lens = lensFor(region);
+
       camera = createCamera({
         sample: (element) => measure(element, canvas),
         onState: (state, detail) => {
@@ -332,6 +335,14 @@ export function capture(ctx) {
         if (stage) stage.classList.toggle("is-front", lens === "user");
         if (video) video.classList.toggle("is-mirrored", lens === "user");
         if (torchBtn) torchBtn.hidden = !(camera && camera.torchSupported);
+
+        /* A dead viewfinder with no explanation is the one outcome this screen
+         * must never produce. When the camera fails, the black stage, the
+         * brightness bar and a useless shutter all go away, so the message and
+         * its two ways out are the first thing on screen without scrolling. */
+        if (stage) stage.hidden = failed;
+        if (bar && bar.parentElement) bar.parentElement.hidden = failed;
+        if (shootBtn) shootBtn.hidden = failed || Boolean(lastShot);
       }
 
       function onFrame(metrics) {
