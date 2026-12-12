@@ -27,3 +27,15 @@ test("the scrollable region is the body, so a long form never hides the buttons"
   const actions = rule(".modal-shell .modal-actions");
   assert.ok(actions.includes("flex: none"), "the action row must keep its height");
 });
+
+test("opening a dialog does not scroll the form past its first field", () => {
+  const source = fs.readFileSync("src/ui/components.js", "utf8");
+  assert.ok(
+    source.includes("focus({ preventScroll: true })"),
+    "autofocus must not drag the scroll position"
+  );
+  assert.ok(
+    /bodyEl\.scrollTop\s*=\s*0/.test(source),
+    "the dialog body must open at the top"
+  );
+});

@@ -267,7 +267,13 @@ export function modal({ title, body, actions = [], onMount, closeLabel = "Close"
   document.body.classList.add("modal-open");
 
   const firstField = dialog.querySelector("input, select, textarea");
-  (firstField || dialog).focus();
+
+  /* Focusing a field scrolls it into view, which opened this dialog already
+   * scrolled to the last question — the intro copy and the first fields were
+   * off-screen. Focus without scrolling, then pin the body to the top. */
+  (firstField || dialog).focus({ preventScroll: true });
+  const bodyEl = dialog.querySelector(".modal-body");
+  if (bodyEl) bodyEl.scrollTop = 0;
   if (onMount) onMount(dialog);
 
   return handle;
