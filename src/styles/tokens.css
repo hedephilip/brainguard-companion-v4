@@ -6,48 +6,53 @@
  */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* Surfaces */
-  --canvas: #eef2f5;
+  --canvas: #f2f6fb;
   --surface: #ffffff;
-  --surface-2: #f7f9fb;
-  --surface-3: #eff3f6;
+  --surface-2: #f7fafd;
+  --surface-3: #eef4fb;
   --inverse: #12202c;
 
   /* Text */
-  --ink: #12202c;
-  --ink-2: #455663;
-  --ink-3: #6b7a86;
+  --ink: #0f1b2d;
+  --ink-2: #31465f;
+  --ink-3: #5c6f86;
   --on-accent: #ffffff;
 
   /* Lines */
-  --line: #d7dfe6;
-  --line-soft: #e6ecf1;
-  --line-strong: #b9c6d0;
+  --line: #e1e9f3;
+  --line-soft: #edf2f8;
+  --line-strong: #b7c7d9;
 
   /* Accent (clinical teal) */
-  --accent: #0f6b6b;
-  --accent-hover: #0c5858;
-  --accent-soft: #e4f0ef;
-  --accent-line: #b8d8d6;
+  --accent: #0b6e7a;
+  --accent-hover: #095763;
+  --accent-soft: #e6f2f5;
+  --accent-line: #bbdde4;
 
   /* Semantic status — always paired with an icon or text label, never colour alone */
-  --danger: #a8231c;
-  --danger-soft: #fdeceb;
-  --danger-line: #f0c3bf;
+  --danger: #b3202c;
+  --danger-soft: #fdecee;
+  --danger-line: #f3c4c9;
 
   --warn: #8a5a00;
   --warn-soft: #fdf4e3;
   --warn-line: #ecd7a6;
 
-  --ok: #1c6b41;
+  --ok: #0e7a45;
   --ok-soft: #e8f4ed;
   --ok-line: #bcdcc9;
 
   --info: #1f5f8b;
   --info-soft: #eaf2f8;
   --info-line: #c2d8e7;
+
+  /* Brand — the navy header ported from the shipping BrainGuard AI build */
+  --brand: #0b2545;
+  --brand-2: #143863;
+  --brand-teal: #0e9aa7;
 
   /* Type */
   --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
@@ -92,76 +97,30 @@
   --content-max: 1040px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #0b1216;
-    --surface: #121c21;
-    --surface-2: #16232a;
-    --surface-3: #1b2a32;
-    --inverse: #e8eef2;
-
-    --ink: #e8eef2;
-    --ink-2: #aebcc6;
-    --ink-3: #8494a0;
-    --on-accent: #04191b;
-
-    --line: #24333c;
-    --line-soft: #1c2931;
-    --line-strong: #354854;
-
-    --accent: #58bdb6;
-    --accent-hover: #78cdc7;
-    --accent-soft: #10302f;
-    --accent-line: #1f5250;
-
-    --danger: #f28f87;
-    --danger-soft: #2a1211;
-    --danger-line: #5a2521;
-
-    --warn: #e2b158;
-    --warn-soft: #2a2011;
-    --warn-line: #54421c;
-
-    --ok: #79c79a;
-    --ok-soft: #10251a;
-    --ok-line: #2a4a37;
-
-    --info: #8fc0e0;
-    --info-soft: #0f1f2b;
-    --info-line: #274456;
-
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
-    --shadow-3: 0 20px 50px rgba(0, 0, 0, 0.6);
-
-    --focus: 0 0 0 3px rgba(88, 189, 182, 0.45);
-  }
-}
-
 /* Explicit user choice overrides the OS preference in both directions. */
 :root[data-theme="light"] {
-  --canvas: #eef2f5;
+  --canvas: #f2f6fb;
   --surface: #ffffff;
-  --surface-2: #f7f9fb;
-  --surface-3: #eff3f6;
-  --ink: #12202c;
-  --ink-2: #455663;
-  --ink-3: #6b7a86;
-  --line: #d7dfe6;
-  --line-soft: #e6ecf1;
-  --line-strong: #b9c6d0;
-  --accent: #0f6b6b;
-  --accent-hover: #0c5858;
-  --accent-soft: #e4f0ef;
-  --accent-line: #b8d8d6;
+  --surface-2: #f7fafd;
+  --surface-3: #eef4fb;
+  --ink: #0f1b2d;
+  --ink-2: #31465f;
+  --ink-3: #5c6f86;
+  --line: #e1e9f3;
+  --line-soft: #edf2f8;
+  --line-strong: #b7c7d9;
+  --accent: #0b6e7a;
+  --accent-hover: #095763;
+  --accent-soft: #e6f2f5;
+  --accent-line: #bbdde4;
   --on-accent: #ffffff;
-  --danger: #a8231c;
-  --danger-soft: #fdeceb;
-  --danger-line: #f0c3bf;
+  --danger: #b3202c;
+  --danger-soft: #fdecee;
+  --danger-line: #f3c4c9;
   --warn: #8a5a00;
   --warn-soft: #fdf4e3;
   --warn-line: #ecd7a6;
-  --ok: #1c6b41;
+  --ok: #0e7a45;
   --ok-soft: #e8f4ed;
   --ok-line: #bcdcc9;
   --info: #1f5f8b;

@@ -58,7 +58,7 @@ function applyTheme(theme) {
 
 function cycleTheme() {
   const doc = store.get();
-  const next = nextTheme(doc.profile.theme || "system");
+  const next = nextTheme(doc.profile.theme || "light");
   store.setProfile({ theme: next });
   applyTheme(next);
   toast(`Theme: ${next}`);
@@ -554,7 +554,7 @@ function boot() {
     }
   }
   store = createStore();
-  applyTheme(store.get().profile.theme || "system");
+  applyTheme(store.get().profile.theme || "light");
   applyA11y(a11yOf(store.get()));
   markDemoBuild();
   wireHaptics();

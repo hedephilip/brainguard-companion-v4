@@ -110,9 +110,8 @@ export function settings(ctx) {
             name: "theme",
             legend: t("set_theme"),
             hint: t("set_theme_hint"),
-            current: ctx.store.get().profile.theme || "system",
+            current: ctx.store.get().profile.theme || "light",
             options: [
-              { value: "system", label: t("set_theme_system") },
               { value: "light", label: t("set_theme_light") },
               { value: "dark", label: t("set_theme_dark") }
             ]

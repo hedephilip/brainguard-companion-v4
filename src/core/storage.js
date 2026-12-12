@@ -69,7 +69,7 @@ export function blankDoc(now = Date.now()) {
       sex: "",
       conditions: { bp: false, diabetes: false, af: false, priorStroke: false },
       onboarded: false,
-      theme: "system",
+      theme: "light",
       emergencyNumber: ""
     },
     consent: { mic: false, motion: false, reminders: false },
@@ -163,7 +163,10 @@ export function migrate(raw, now = Date.now()) {
     if (typeof country === "string") base.profile.country = country;
     if (typeof ageBand === "string") base.profile.ageBand = ageBand;
     if (typeof sex === "string") base.profile.sex = sex;
-    if (theme === "light" || theme === "dark" || theme === "system") base.profile.theme = theme;
+    /* "system" was retired when light became the default; migrate it rather than
+    leaving a value the settings screen cannot display as selected. */
+    if (theme === "light" || theme === "dark") base.profile.theme = theme;
+    else if (theme === "system") base.profile.theme = "light";
     if (typeof emergencyNumber === "string") base.profile.emergencyNumber = emergencyNumber;
     base.profile.onboarded = Boolean(onboarded);
     if (isPlainObject(raw.profile.conditions)) {

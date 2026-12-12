@@ -2,24 +2,32 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { THEMES, nextTheme } from "../src/ui/theme.js";
+import { THEMES, DEFAULT_THEME, normalizeTheme, nextTheme } from "../src/ui/theme.js";
 
-test("the theme cycle covers every option and returns to the start", () => {
-  assert.deepEqual(THEMES, ["system", "light", "dark"]);
-  assert.equal(nextTheme("system"), "light");
-  assert.equal(nextTheme("light"), "dark");
-  assert.equal(nextTheme("dark"), "system");
+test("light is the default so a dark-mode phone cannot invert the clinical UI", () => {
+  assert.equal(DEFAULT_THEME, "light");
+  assert.equal(normalizeTheme(undefined), "light");
+  assert.equal(normalizeTheme("nonsense"), "light");
 });
 
-test("an unknown theme falls back to system rather than throwing", () => {
-  assert.equal(nextTheme("nonsense"), "system");
-  assert.equal(nextTheme(undefined), "system");
+test("the retired system value migrates to light instead of leaving no option selected", () => {
+  assert.equal(normalizeTheme("system"), "light");
+
+  const storage = fs.readFileSync("src/core/storage.js", "utf8");
+  assert.ok(storage.includes('theme: "light"'), "new documents must start light");
+  assert.ok(storage.includes('=== "system"'), "old documents must be migrated on load");
+});
+
+test("the theme cycle covers every option and returns to the start", () => {
+  assert.deepEqual(THEMES, ["light", "dark"]);
+  assert.equal(nextTheme("light"), "dark");
+  assert.equal(nextTheme("dark"), "light");
+  assert.equal(nextTheme("system"), "dark");
 });
 
 test("the theme module owns the attribute, so one definition serves both screens", () => {
   const source = fs.readFileSync("src/ui/theme.js", "utf8");
   assert.ok(source.includes('setAttribute("data-theme"'), "theme must set data-theme");
-  assert.ok(source.includes("removeAttribute"), "system must clear data-theme");
   assert.ok(!source.includes("document.body"), "theme applies to the document element");
 });
 
@@ -50,7 +58,19 @@ test("the app can pull a newer build instead of looking broken", () => {
   assert.ok(settings.includes("checkUpdate"), "Display must offer a manual update check");
 });
 
-test("every module the settings screen touches is precached for offline use", () => {
+test("every module the app loads is precached for offline use", () => {
   const sw = fs.readFileSync("sw.js", "utf8");
   assert.ok(sw.includes('"./src/ui/theme.js"'), "theme.js must be in the offline shell");
+  assert.ok(sw.includes('"./src/styles/skin-reference.css"'), "the skin must be in the offline shell");
+});
+
+test("the reference skin is loaded after the base sheet and keeps the navy brand", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const app = html.indexOf("src/styles/app.css");
+  const skin = html.indexOf("src/styles/skin-reference.css");
+  assert.ok(app > 0 && skin > app, "the skin must override the base sheet");
+
+  const tokens = fs.readFileSync("src/styles/tokens.css", "utf8");
+  assert.ok(tokens.includes("--brand: #0b2545"), "the navy header token must exist");
+  assert.ok(!tokens.includes("prefers-color-scheme"), "the OS must not override the light design");
 });

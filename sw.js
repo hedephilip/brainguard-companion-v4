@@ -8,7 +8,7 @@
  * so a renamed module fails the build rather than 404ing for a user offline.
  */
 
-const VERSION = "5.5.2";
+const VERSION = "5.6.0";
 const CACHE = `brainguard-${VERSION}`;
 
 const ASSETS = [
@@ -19,6 +19,7 @@ const ASSETS = [
   "./src/assets/icon-maskable.svg",
   "./src/styles/tokens.css",
   "./src/styles/app.css",
+  "./src/styles/skin-reference.css",
   "./src/styles/print.css",
   "./src/core/crypto.js",
   "./src/core/storage.js",
