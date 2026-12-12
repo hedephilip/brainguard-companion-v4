@@ -1,0 +1,159 @@
+/* BrainGuard Companion — design tokens.
+ *
+ * One source of truth for colour, type, spacing and elevation. Every component
+ * reads these variables, so the light and dark themes are a single swap and the
+ * print stylesheet can flatten the palette without touching component CSS.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --canvas: #f2f6fb;
+  --surface: #ffffff;
+  --surface-2: #f7fafd;
+  --surface-3: #eef4fb;
+  --inverse: #12202c;
+
+  /* Text */
+  --ink: #0f1b2d;
+  --ink-2: #31465f;
+  --ink-3: #5c6f86;
+  --on-accent: #ffffff;
+
+  /* Lines */
+  --line: #e1e9f3;
+  --line-soft: #edf2f8;
+  --line-strong: #b7c7d9;
+
+  /* Accent (clinical teal) */
+  --accent: #0b6e7a;
+  --accent-hover: #095763;
+  --accent-soft: #e6f2f5;
+  --accent-line: #bbdde4;
+
+  /* Semantic status — always paired with an icon or text label, never colour alone */
+  --danger: #b3202c;
+  --danger-soft: #fdecee;
+  --danger-line: #f3c4c9;
+
+  --warn: #8a5a00;
+  --warn-soft: #fdf4e3;
+  --warn-line: #ecd7a6;
+
+  --ok: #0e7a45;
+  --ok-soft: #e8f4ed;
+  --ok-line: #bcdcc9;
+
+  --info: #1f5f8b;
+  --info-soft: #eaf2f8;
+  --info-line: #c2d8e7;
+
+  /* Brand — the navy header ported from the shipping BrainGuard AI build */
+  --brand: #0b2545;
+  --brand-2: #143863;
+  --brand-teal: #0e9aa7;
+
+  /* Type */
+  --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-num: "SF Mono", "Segoe UI Mono", ui-monospace, "Roboto Mono", Menlo, Consolas, monospace;
+
+  --fs-11: 0.6875rem;
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-15: 0.9375rem;
+  --fs-16: 1rem;
+  --fs-20: 1.25rem;
+  --fs-26: 1.625rem;
+  --fs-34: 2.125rem;
+
+  --lh-tight: 1.25;
+  --lh-body: 1.55;
+
+  /* Space */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+
+  /* Shape */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgba(18, 32, 44, 0.05);
+  --shadow-2: 0 6px 20px rgba(18, 32, 44, 0.09);
+  --shadow-3: 0 18px 48px rgba(18, 32, 44, 0.18);
+
+  --focus: 0 0 0 3px rgba(15, 107, 107, 0.35);
+
+  --sidebar-w: 248px;
+  --content-max: 1040px;
+}
+
+/* Explicit user choice overrides the OS preference in both directions. */
+:root[data-theme="light"] {
+  --canvas: #f2f6fb;
+  --surface: #ffffff;
+  --surface-2: #f7fafd;
+  --surface-3: #eef4fb;
+  --ink: #0f1b2d;
+  --ink-2: #31465f;
+  --ink-3: #5c6f86;
+  --line: #e1e9f3;
+  --line-soft: #edf2f8;
+  --line-strong: #b7c7d9;
+  --accent: #0b6e7a;
+  --accent-hover: #095763;
+  --accent-soft: #e6f2f5;
+  --accent-line: #bbdde4;
+  --on-accent: #ffffff;
+  --danger: #b3202c;
+  --danger-soft: #fdecee;
+  --danger-line: #f3c4c9;
+  --warn: #8a5a00;
+  --warn-soft: #fdf4e3;
+  --warn-line: #ecd7a6;
+  --ok: #0e7a45;
+  --ok-soft: #e8f4ed;
+  --ok-line: #bcdcc9;
+  --info: #1f5f8b;
+  --info-soft: #eaf2f8;
+  --info-line: #c2d8e7;
+}
+
+:root[data-theme="dark"] {
+  --canvas: #0b1216;
+  --surface: #121c21;
+  --surface-2: #16232a;
+  --surface-3: #1b2a32;
+  --ink: #e8eef2;
+  --ink-2: #aebcc6;
+  --ink-3: #8494a0;
+  --line: #24333c;
+  --line-soft: #1c2931;
+  --line-strong: #354854;
+  --accent: #58bdb6;
+  --accent-hover: #78cdc7;
+  --accent-soft: #10302f;
+  --accent-line: #1f5250;
+  --on-accent: #04191b;
+  --danger: #f28f87;
+  --danger-soft: #2a1211;
+  --danger-line: #5a2521;
+  --warn: #e2b158;
+  --warn-soft: #2a2011;
+  --warn-line: #54421c;
+  --ok: #79c79a;
+  --ok-soft: #10251a;
+  --ok-line: #2a4a37;
+  --info: #8fc0e0;
+  --info-soft: #0f1f2b;
+  --info-line: #274456;
+}

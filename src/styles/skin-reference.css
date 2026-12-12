@@ -1,0 +1,194 @@
+/* ============================================================ reference skin
+ * Presentation ported from the shipping BrainGuard AI build: a navy gradient
+ * header, cool paper canvas, 16 px white cards with a soft shadow, and a
+ * phone tab bar with an active pill.
+ *
+ * Only how things are drawn changes here. Every route, control, camera
+ * workflow and feature is untouched, and the accessibility layer (text size,
+ * contrast, motion, tap targets) still wins because it is declared later.
+ */
+
+:root {
+  --r-md: 12px;
+  --r-lg: 16px;
+  --shadow-1: 0 1px 2px rgba(11, 37, 69, 0.06), 0 10px 26px -18px rgba(11, 37, 69, 0.45);
+  --shadow-2: 0 2px 4px rgba(11, 37, 69, 0.06), 0 16px 34px -20px rgba(11, 37, 69, 0.5);
+}
+
+body {
+  background: var(--canvas);
+}
+
+/* ------------------------------------------------------------------ header */
+
+.topbar {
+  background: linear-gradient(135deg, var(--brand-2) 0%, var(--brand) 62%);
+  border-bottom: 0;
+  box-shadow: 0 6px 18px -12px rgba(11, 37, 69, 0.9);
+  padding-top: calc(var(--s-3) + env(safe-area-inset-top, 0px));
+}
+
+.topbar .titlebox h1 {
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.topbar .titlebox .sub {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.topbar .icon-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.topbar .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.topbar .icon-btn.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.topbar .icon-btn.danger:hover {
+  background: #9d1b25;
+}
+
+.topbar .pill {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* Brand tile — the app mark sits beside the page title on a phone, where the
+ * sidebar is a drawer and its brand block is not on screen. */
+.brand-mark {
+  display: none;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(140deg, #2c7be5, var(--brand-teal));
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.7);
+}
+
+.brand-mark .ic {
+  width: 21px;
+  height: 21px;
+  color: #ffffff;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 900px) {
+  .brand-mark {
+    display: grid;
+  }
+}
+
+/* ------------------------------------------------------------------ cards */
+
+.card {
+  border-radius: 16px;
+  border-color: var(--line);
+  box-shadow: var(--shadow-1);
+}
+
+.card-head h2,
+.card-head h3 {
+  letter-spacing: -0.012em;
+}
+
+/* --------------------------------------------------------------- controls */
+
+.btn {
+  border-radius: 12px;
+  min-height: 46px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.btn.ghost {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink-2);
+}
+
+.btn.ghost:hover {
+  background: var(--surface-3);
+}
+
+.choice {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-1);
+}
+
+.choice.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+/* --------------------------------------------------------------- tab bar */
+
+@media (max-width: 900px) {
+  main {
+    padding: 16px 16px 8px;
+  }
+
+  .topbar {
+    padding-inline: 16px;
+  }
+
+  .tabbar {
+    background: color-mix(in srgb, var(--surface) 97%, transparent);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 2px;
+  }
+
+  .tabbar a {
+    min-height: 52px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    font-size: 10.6px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--ink-3);
+  }
+
+  .tabbar a.on {
+    background: var(--surface-3);
+    color: var(--brand);
+    font-weight: 700;
+  }
+
+  .tabbar a.on .ic {
+    color: var(--info);
+  }
+
+  .tabbar .ic {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* A dark theme keeps the header navy, lifted so it separates from the canvas. */
+html[data-theme="dark"] .topbar {
+  background: linear-gradient(135deg, #12325c 0%, #0a1d38 62%);
+  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.9);
+}
+
+html[data-theme="dark"] .brand-mark {
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.9);
+}

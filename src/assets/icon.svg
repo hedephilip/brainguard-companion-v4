@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="BrainGuard">
+  <rect width="64" height="64" rx="14" fill="#0f6b6b"/>
+  <path d="M20 42V30m8 12V22m8 20V26m8 16V32" stroke="#e8f3f1" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <circle cx="32" cy="16" r="4" fill="#f2c14e"/>
+</svg>
