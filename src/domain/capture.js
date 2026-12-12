@@ -25,6 +25,7 @@ export const PRESETS = [
     id: "mouth",
     labelKey: "cap_t_mouth",
     hintKey: "cap_g_mouth",
+    lens: "user",
     distanceCm: [15, 20],
     frames: 3,
     videoSeconds: 0,
@@ -35,6 +36,7 @@ export const PRESETS = [
     id: "eyes",
     labelKey: "cap_t_eyes",
     hintKey: "cap_g_eyes",
+    lens: "user",
     distanceCm: [10, 15],
     frames: 3,
     videoSeconds: 5,
@@ -46,6 +48,7 @@ export const PRESETS = [
     id: "ears",
     labelKey: "cap_t_ears",
     hintKey: "cap_g_ears",
+    lens: "environment",
     distanceCm: [15, 20],
     frames: 2,
     videoSeconds: 0,
@@ -56,6 +59,7 @@ export const PRESETS = [
     id: "skin",
     labelKey: "cap_t_skin",
     hintKey: "cap_g_skin",
+    lens: "environment",
     distanceCm: [20, 30],
     frames: 3,
     videoSeconds: 0,
@@ -67,6 +71,7 @@ export const PRESETS = [
     id: "face",
     labelKey: "cap_t_face",
     hintKey: "cap_g_face",
+    lens: "user",
     distanceCm: [40, 60],
     frames: 1,
     videoSeconds: 5,
@@ -77,6 +82,7 @@ export const PRESETS = [
     id: "gait",
     labelKey: "cap_t_gait",
     hintKey: "cap_g_gait",
+    lens: "environment",
     distanceCm: [200, 300],
     frames: 0,
     videoSeconds: 10,
@@ -122,8 +128,13 @@ export function assessFrame(metrics = {}) {
 /* Offer the light when the scene is genuinely dark — but never for a target the
  * flash would ruin, and never silently: a flash-assisted frame is labelled so a
  * reviewer knows why the colour may look wrong. */
-export function torchAdvice(mean, presetId) {
+export function torchAdvice(mean, presetId, lens = "environment") {
   const preset = presetFor(presetId) || { flash: "discouraged" };
+
+  /* Front cameras have no torch, and where a screen-flash exists it cannot light
+   * a 10 cm target without destroying the colour the frame exists to record. */
+  if (lens === "user") return { action: "off", reason: "front_no_torch" };
+
   if (typeof mean !== "number") return { action: "off", reason: "unknown" };
 
   if (preset.flash === "never") return { action: "off", reason: "target_glare" };
@@ -232,6 +243,61 @@ export function evaluateSign(id, seen, clinicalLevel = "routine") {
  * must treat null as "record and route", never as "nothing found". */
 export function analyseFrame() {
   return null;
+}
+
+
+/* ----------------------------------------------------------------- lenses */
+
+export const LENSES = ["user", "environment"];
+
+export function lensFor(presetId) {
+  const preset = presetFor(presetId);
+  return preset && preset.lens === "user" ? "user" : "environment";
+}
+
+export function otherLens(lens) {
+  return lens === "user" ? "environment" : "user";
+}
+
+/* facingMode is a soft hint. Requesting it as `exact` throws
+ * OverconstrainedError on tablets that expose a single camera, so the caller
+ * retries without it — see mapCameraError().retryPlain. */
+export function videoConstraints(lens) {
+  return {
+    facingMode: lens === "user" ? "user" : "environment",
+    width: { ideal: 1280 },
+    height: { ideal: 960 }
+  };
+}
+
+/* A mirrored preview matches how a person expects to see their own face when
+ * checking their eyes. The stored frame is never mirrored, so text and the
+ * side of a lesion stay truthful in the record a clinician reads. */
+export function mirrorPreview(lens) {
+  return lens === "user";
+}
+
+/* Every getUserMedia failure maps to a named state, so the screen can say what
+ * to do instead of "something went wrong". */
+export const CAMERA_ERRORS = {
+  NotAllowedError: { code: "denied", messageKey: "cam_denied", canFallback: true, retryPlain: false },
+  PermissionDeniedError: { code: "denied", messageKey: "cam_denied", canFallback: true, retryPlain: false },
+  SecurityError: { code: "insecure", messageKey: "cam_insecure", canFallback: true, retryPlain: false },
+  NotFoundError: { code: "missing", messageKey: "cam_missing", canFallback: true, retryPlain: false },
+  DevicesNotFoundError: { code: "missing", messageKey: "cam_missing", canFallback: true, retryPlain: false },
+  NotReadableError: { code: "busy", messageKey: "cam_busy", canFallback: true, retryPlain: false },
+  TrackStartError: { code: "busy", messageKey: "cam_busy", canFallback: true, retryPlain: false },
+  OverconstrainedError: { code: "unsupported", messageKey: "cam_unsupported", canFallback: true, retryPlain: true },
+  ConstraintNotSatisfiedError: { code: "unsupported", messageKey: "cam_unsupported", canFallback: true, retryPlain: true },
+  AbortError: { code: "failed", messageKey: "cam_failed", canFallback: true, retryPlain: false },
+  NotSupportedError: { code: "unsupported", messageKey: "cam_unsupported", canFallback: true, retryPlain: false }
+};
+
+export function mapCameraError(error) {
+  const name = (error && error.name) || "";
+  const known = CAMERA_ERRORS[name];
+  if (known) return { name: name, code: known.code, messageKey: known.messageKey, canFallback: known.canFallback, retryPlain: known.retryPlain };
+  return { name: name, code: "failed", messageKey: "cam_failed", canFallback: true, retryPlain: false };
 }
 
 export const DISCLAIMER_KEY = "cap_disclaimer";

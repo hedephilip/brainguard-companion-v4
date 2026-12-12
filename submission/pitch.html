@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BrainGuard AI — Blaise XTech Competition Pitch — Team Hede</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  :root {
+    --ink: #06232A;
+    --ink-2: #123C3C;
+    --teal: #0E6B62;
+    --teal-lt: #16A394;
+    --coral: #FF5A3C;
+    --amber: #E8A33D;
+    --paper: #FBF8F3;
+    --line: #E3DACB;
+    --muted: #6E7C7C;
+    --body: #223333;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  html, body { background: var(--paper); }
+
+  .page {
+    width: 210mm;
+    /* Strictly inside the 297 mm page box. An exact fit rounds up and spills a
+       blank second page, which would break the one-page submission rule. */
+    height: 296mm;
+    padding: 6.5mm 8.5mm 5mm;
+    background: var(--paper);
+    font-family: var(--sans);
+    color: var(--body);
+    display: flex;
+    flex-direction: column;
+    gap: 1.35mm;
+  }
+
+  /* ---------------------------------------------------------- header */
+  .hero {
+    position: relative;
+    border-radius: 3mm;
+    padding: 3.6mm 4.8mm 3.5mm;
+    background:
+      radial-gradient(120% 150% at 88% -20%, rgba(22,163,148,.42) 0%, rgba(22,163,148,0) 58%),
+      linear-gradient(118deg, #052027 0%, #0A3F3D 52%, #0E6B62 100%);
+    color: #fff;
+    box-shadow: 0 1mm 2.8mm rgba(6,35,42,.18);
+  }
+  .hero::before {
+    content: "";
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 1.3mm;
+    border-radius: 3mm 0 0 3mm;
+    background: linear-gradient(180deg, var(--coral) 0%, var(--amber) 100%);
+  }
+  .hero-top { display: flex; align-items: center; gap: 2.4mm; margin-bottom: 1.9mm; }
+  .chip {
+    font-size: 5.6pt; font-weight: 700; letter-spacing: .15em;
+    text-transform: uppercase;
+    padding: .9mm 2.1mm;
+    border-radius: 1.2mm;
+    background: rgba(255,255,255,.14);
+    border: .2mm solid rgba(255,255,255,.22);
+    white-space: nowrap;
+  }
+  .chip.solid { background: var(--coral); border-color: var(--coral); }
+  .hero-top .rule { flex: 1; height: .2mm; background: rgba(255,255,255,.22); }
+  .hero-loc { font-size: 5.6pt; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.74); white-space: nowrap; }
+
+  h1 {
+    font-family: var(--serif);
+    font-size: 15.2pt;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -.12pt;
+    max-width: 178mm;
+  }
+  h1 em { font-style: italic; color: #FFD9A8; }
+
+  .cta {
+    margin-top: 2mm;
+    padding-left: 2.8mm;
+    border-left: .6mm solid var(--coral);
+    font-size: 6.9pt;
+    line-height: 1.38;
+    color: rgba(255,255,255,.94);
+    max-width: 178mm;
+  }
+  .cta b { color: #fff; }
+
+  /* ------------------------------------------------------------ stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: #fff;
+    border: .25mm solid var(--line);
+    border-radius: 2.2mm;
+    overflow: hidden;
+  }
+  .stat { padding: 1.6mm 2.6mm 1.7mm; border-left: .25mm solid var(--line); }
+  .stat:first-child { border-left: 0; }
+  .stat .n {
+    font-family: var(--serif); font-size: 12.4pt; font-weight: 700;
+    color: var(--teal); line-height: 1; letter-spacing: -.3pt;
+  }
+  .stat .n small { font-size: 7.4pt; }
+  .stat .k {
+    margin-top: .8mm; font-size: 5.3pt; line-height: 1.28;
+    text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  }
+  .stat.accent .n { color: var(--coral); }
+
+  /* --------------------------------------------------------- sections */
+  .sec {
+    background: #fff;
+    border: .25mm solid var(--line);
+    border-radius: 2.2mm;
+    padding: 1.75mm 2.7mm 1.8mm;
+  }
+  .sec-h {
+    display: flex; align-items: baseline; gap: 1.6mm;
+    margin-bottom: .8mm;
+    padding-bottom: .7mm;
+    border-bottom: .25mm solid #EFE9DC;
+  }
+  .num {
+    font-family: var(--serif); font-size: 7.8pt; font-weight: 700;
+    color: #fff; background: var(--teal);
+    width: 4.1mm; height: 4.1mm; line-height: 4.1mm;
+    text-align: center; border-radius: 50%; flex: none;
+    transform: translateY(.3mm);
+  }
+  .sec-h h2 {
+    /* Letter-spacing kept tight: wider tracking makes PDF text extractors insert
+       a space mid-word, which would break the field names judges search for. */
+    font-size: 6.2pt; font-weight: 700; letter-spacing: .055em;
+    text-transform: uppercase; color: var(--ink-2);
+  }
+  .sec p { font-size: 6.7pt; line-height: 1.33; color: var(--body); }
+  .sec p + p { margin-top: .9mm; }
+  .sec b { color: var(--ink); }
+
+  /* Grid cards alternate a warm and a cool tint against plain white so four rows
+     of body text keep a rhythm instead of reading as one grey block. */
+  .tint-amber { background: linear-gradient(180deg, #FFFCF5 0%, #FEF8EC 100%); border-left: .8mm solid var(--amber); }
+  .tint-teal  { background: linear-gradient(180deg, #F6FCFA 0%, #EFF8F5 100%); border-left: .8mm solid var(--teal-lt); }
+  .tint-amber .num { background: #C77F17; }
+  .tint-teal .num  { background: var(--teal-lt); }
+  .tint-amber .sec-h h2, .tint-teal .sec-h h2 { color: var(--ink); }
+
+  /* featured solution block — text in two readable measures, journey full width
+     beneath it so the five steps get real room instead of 5 pt type. */
+  .featured {
+    border-left: .85mm solid var(--coral);
+    background: linear-gradient(180deg, #FFFFFF 0%, #F7FBFA 100%);
+  }
+  .featured .num { background: var(--coral); }
+  .sol-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 5mm; }
+  .journey-band {
+    margin-top: 1.8mm;
+    padding-top: 1.6mm;
+    border-top: .25mm dashed #E2D6C8;
+  }
+  .video {
+    margin-top: 1.2mm;
+    font-size: 5.9pt; color: #8A6B62;
+    padding: .7mm 1.8mm;
+    background: #FFF6F2;
+    border: .25mm dashed #F3C9BC;
+    border-radius: 1mm;
+  }
+
+  /* journey */
+  .journey-t { font-size: 5.3pt; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.4mm; }
+  .journey { display: flex; gap: .5mm; }
+  .step {
+    flex: 1; position: relative;
+    padding: 2mm 2mm 2mm 3mm;
+    font-size: 5.9pt; line-height: 1.24;
+    color: #fff; text-align: left;
+    clip-path: polygon(0 0, calc(100% - 2mm) 0, 100% 50%, calc(100% - 2mm) 100%, 0 100%, 2mm 50%);
+  }
+  .step:first-child { clip-path: polygon(0 0, calc(100% - 2mm) 0, 100% 50%, calc(100% - 2mm) 100%, 0 100%); padding-left: 2.6mm; }
+  .step:last-child { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 2mm 50%); }
+  .step b { display: block; font-size: 6.3pt; letter-spacing: .03em; margin-bottom: .5mm; }
+  .s1 { background: #0E6B62; }
+  .s2 { background: #12857A; }
+  .s3 { background: #17A08F; }
+  .s4 { background: #E8A33D; }
+  .s5 { background: #FF5A3C; }
+  .journey-sub { margin-top: .9mm; font-size: 5.4pt; line-height: 1.3; color: var(--muted); }
+
+  /* card grid */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.7mm; }
+
+  /* commercialization */
+  .comm { display: grid; grid-template-columns: 1.28fr 1fr; gap: 3.4mm; }
+  .math {
+    font-size: 5.7pt; line-height: 1.46;
+    background: #F2F8F6;
+    border: .25mm solid #D5E8E2;
+    border-radius: 1.4mm;
+    padding: 1.6mm 2.1mm;
+  }
+  .math .row { display: flex; justify-content: space-between; gap: 2mm; }
+  .math .row span:last-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .math .tot {
+    margin-top: 1mm; padding-top: 1mm;
+    border-top: .25mm solid #C9DFD8;
+    font-size: 6.3pt; font-weight: 700; color: var(--teal);
+  }
+  .math .note { margin-top: .8mm; font-size: 5pt; color: var(--muted); font-style: italic; }
+
+  /* ---------------------------------------------------------- footer */
+  .foot {
+    margin-top: auto;
+    background: var(--ink);
+    border-radius: 2.2mm;
+    padding: 2.1mm 3mm;
+    color: #fff;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 2.8mm;
+  }
+  .foot .lbl { font-size: 5.1pt; letter-spacing: .14em; text-transform: uppercase; color: #7FBDB2; margin-bottom: .7mm; }
+  .foot .val { font-size: 6.2pt; line-height: 1.38; color: rgba(255,255,255,.94); }
+  .foot .val b { color: #fff; }
+  .foot .val .dim { color: rgba(255,255,255,.62); }
+  .disclaim { margin-top: 1.1mm; font-size: 5pt; line-height: 1.36; color: rgba(255,255,255,.6); }
+  .disclaim b { color: #FFC9A8; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ===================================================== HEADER -->
+  <header class="hero">
+    <div class="hero-top">
+      <span class="chip solid">Team Hede</span>
+      <span class="chip">Blaise XTech Competition · Phase I</span>
+      <span class="rule"></span>
+      <span class="hero-loc">Kota Kinabalu · Sabah · Malaysia</span>
+    </div>
+    <h1>BrainGuard AI — five-minute triage from home,<br><em>one page a doctor actually reads</em></h1>
+    <div class="cta">
+      <b>Call to action.</b> Select Team Hede to put a Raman-assisted, offline triage in the pocket of every household
+      that lives hours from a specialist — turning an overflowing clinic queue into a ranked, one-page clinical brief a
+      clinician can act on in sixty seconds.
+    </div>
+  </header>
+
+  <!-- ====================================================== STATS -->
+  <section class="stats">
+    <div class="stat accent">
+      <div class="n">45<small>M</small></div>
+      <div class="k">Deaths a year from NCDs — 74% of all deaths · WHO</div>
+    </div>
+    <div class="stat">
+      <div class="n">29.2<small>%</small></div>
+      <div class="k">Malaysian adults hypertensive · NHMS 2023</div>
+    </div>
+    <div class="stat">
+      <div class="n">5<small>min</small></div>
+      <div class="k">Triage at home, offline, no account, no queue</div>
+    </div>
+    <div class="stat">
+      <div class="n">180</div>
+      <div class="k">Automated tests passing in the shipping build</div>
+    </div>
+  </section>
+
+  <!-- ==================================== 2. PROPOSED SOLUTION -->
+  <section class="sec featured">
+    <div class="sec-h"><span class="num">2</span><h2>Proposed Solution · the role of Raman</h2></div>
+    <div class="sol-grid">
+      <div>
+      <p>An offline-first phone app that runs a guideline-based triage in about five minutes from home and issues a
+      one-page PDF a clinician reads in sixty seconds.</p>
+      <p><b>Raman (Blaise).</b> A handheld Blaise reading of a saliva or capillary-blood sample returns a molecular
+      fingerprint — glucose, lipid, haemoglobin and creatinine signatures — measured where the person is, not in a lab
+      three hours away. The spectrum is stored and re-compared, so the signal is <b>longitudinal</b>, not a one-off test.</p>
+      </div>
+      <div>
+      <p><b>Camera.</b> Guided capture of visible signs — conjunctival pallor, lip cyanosis, facial droop, jaundice,
+      wound spread, gait — behind a hard quality gate and a per-region flash policy. A finding may raise urgency; it can
+      never lower it.</p>
+      <p><b>Engine.</b> Symptoms, vitals, Raman values and camera signs merge into emergency / same-day / routine using
+      published thresholds (FAST, chest pain, glucose ≥13.9 mmol/L, BP crisis, newborn fever ≤28 days), then export as a
+      PDF with the level, the reasons, the measurements and a hash-chained audit trail.</p>
+      </div>
+    </div>
+    <div class="video">▶ Video (≤3 min): <b>[unlisted YouTube / TikTok link — to be inserted on upload]</b></div>
+    <div class="journey-band">
+      <div class="journey-t">The five-minute path</div>
+      <div class="journey">
+        <div class="step s1"><b>1 · At home</b>Tap-only triage + Raman reading</div>
+        <div class="step s2"><b>2 · PDF</b>Level, reasons, measurements</div>
+        <div class="step s3"><b>3 · Ranked</b>Clinic inbox sorted by urgency</div>
+        <div class="step s4"><b>4 · Seen</b>Consultation starts at findings</div>
+        <div class="step s5"><b>5 · Consented</b>Insurer offer, member initiates</div>
+      </div>
+      <p class="journey-sub">The queue stops being the sorting mechanism — the person arrives already ranked, with the evidence attached.</p>
+    </div>
+  </section>
+
+  <!-- ============================================== 1 / 3 -->
+  <div class="grid">
+    <section class="sec">
+      <div class="sec-h"><span class="num">1</span><h2>Problem Statement</h2></div>
+      <p>Heart disease, stroke, cancer and diabetes killed 45 million people in 2023 — 74% of all deaths (WHO).
+      Malaysia's NHMS 2023: 29.2% of adults hypertensive, 15.6% diabetic, 33.3% with raised cholesterol. Most feel
+      nothing until an event.</p>
+      <p>Three failures compound. <b>Detection arrives late:</b> nothing is measured between annual visits.
+      <b>The queue absorbs the uncertainty:</b> hours of travel and half a day of waiting for something a structured
+      triage could have ranked before the person left home. <b>The evidence is fragmented</b> across paper, portals and
+      memory. In Sabah the nearest specialist is hours away and the network is often absent.</p>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><span class="num">3</span><h2>Uniqueness &amp; Innovation</h2></div>
+      <p>Most Raman work stops at one reading and a lab-built classifier. BrainGuard treats the spectrum as one input in
+      a <b>longitudinal</b> record and ships the reasoning, not just the number.</p>
+      <p><b>Consent-native model:</b> every share is a scoped, expiring grant; insurers receive aggregates, never images;
+      every view appends to a hash chain. <b>Reading-free escalation:</b> pictograms, tap-only answers, a conservative
+      "not sure", and an emergency short-circuit — usable while symptomatic or unable to read English.
+      <b>Refusal as a feature:</b> the app declines to grade pigmented lesions or interpret images it cannot validate.
+      <b>Offline by construction:</b> no backend, no network calls.</p>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="sec tint-amber">
+      <div class="sec-h"><span class="num">4</span><h2>Impact &amp; Scalability</h2></div>
+      <p><b>Patient:</b> five minutes at home instead of a day in a queue. <b>Clinic:</b> a ranked, pre-structured brief,
+      so the consultation starts at the findings. <b>Hospital:</b> fewer avoidable presentations, staff freed from
+      re-typing intake. <b>Insurer:</b> a consented, health-motivated member arrives with a documented risk profile — the
+      customer comes to them instead of being bought with marketing spend.</p>
+      <p>Scaling is structural, not headcount: a static build of roughly 150 KB runs on low-end Android, English ships
+      today and Bahasa Malaysia next, and a new region is a translation file plus a threshold table — not a new backend.</p>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><span class="num">5</span><h2>Feasibility &amp; Technical Approach</h2></div>
+      <p><b>Built today (v5.4.1):</b> offline PWA and signed Android APK; 180 automated tests; triage and first-aid
+      thresholds aligned to published guidance; camera capture with quality gate, flash policy and sign routing;
+      encrypted local store; one-page PDF handover with coverage and a SHA-256 fingerprint.</p>
+      <p><b>AI:</b> on-device only. Stage 1 deterministic and auditable; stage 2 a compact spectral classifier trained on
+      paired Raman/biomarker samples, validated against a lab reference before any claim. <b>Data:</b> consented
+      prospective collection at partner clinics, ≥200 paired samples per marker, TRIPOD+AI reporting, held-out-site
+      validation. <b>Timeline:</b> Q1 2027 Blaise SDK; Q2 sampling; Q3 two-clinic pilot; Q4 regulatory submission.</p>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="sec">
+      <div class="sec-h"><span class="num">6</span><h2>Team Strength &amp; Readiness</h2></div>
+      <p><b>Team Hede</b> — Kota Kinabalu, Sabah, Malaysia.</p>
+      <p><b>Heidi Philip — founder &amp; lead engineer.</b> Ten years trading quantitative rule systems with audited
+      backtests; a post-haemorrhagic stroke survivor, which is why the triage exists. Built and shipped the current app:
+      offline architecture, deterministic triage engine, PDF pipeline, Android packaging without Gradle.</p>
+      <p><b>Clinical advisor — recruiting:</b> a Sabah-based physician for threshold review and pilot supervision.
+      <b>Spectroscopy partner —</b> to be engaged with Blaise kit access. Readiness is asymmetric on purpose: the
+      unglamorous part — a trustworthy offline triage with an auditable handover — is already built and tested. What
+      remains is the spectrometer and validation.</p>
+    </section>
+
+    <section class="sec tint-teal">
+      <div class="sec-h"><span class="num">7</span><h2>Success Metrics</h2></div>
+      <p><b>Best Data:</b> ≥200 paired samples per marker; inter-device reproducibility CV &lt;10%; ≥95% of decisions
+      reproducible from stored inputs; every figure traceable in the audit trail.</p>
+      <p><b>Best UI:</b> median completion ≤5 min; ≥85% finish unaided; SUS ≥80; one-handed and offline; WCAG 2.2 AA;
+      no reading required anywhere in the emergency path.</p>
+      <p><b>Best Impact:</b> ≥70% agreement with clinician adjudication; ≥30% fewer avoidable same-day presentations in
+      the pilot; ≥90% of clinicians rate the one-page brief sufficient to begin.</p>
+      <p><b>Safety floor:</b> zero missed emergencies in the pilot cohort, with every false negative reviewed.</p>
+    </section>
+  </div>
+
+  <!-- ================================== 8. COMMERCIALIZATION -->
+  <section class="sec">
+    <div class="sec-h"><span class="num">8</span><h2>Commercialization Pathway</h2></div>
+    <div class="comm">
+      <div>
+        <p>Google Play and the App Store. Triage, first aid and the PDF handover stay <b>free</b> — charging for an
+        emergency path is indefensible. <b>Market:</b> any middle-income country where NCDs dominate and the phone is
+        closer than the clinic — NCDs are 74% of global deaths, and 29.2% of Malaysian adults are already hypertensive.</p>
+        <p><b>1 · Clinic licence</b> — $29 per clinic per month for the triage inbox and pre-structured briefs.
+        <b>2 · Hospital &amp; insurer seats</b> — consented aggregate cohorts; per seat, never per image.
+        <b>3 · Insurer referral</b> — $80k per programme: the member initiates, the fee is disclosed, no data sold.</p>
+      </div>
+      <div class="math">
+        <div class="row"><span>1,200 clinics × $29 × 12</span><span>≈ $418k</span></div>
+        <div class="row"><span>25 seats × $1,200 × 12</span><span>$360k</span></div>
+        <div class="row"><span>3 insurer programmes × $80k</span><span>$240k</span></div>
+        <div class="row tot"><span>Path to $1M ARR</span><span>≈ $1.02M</span></div>
+        <div class="note">Illustrative model with stated assumptions — not a forecast.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== FOOTER -->
+  <footer class="foot">
+    <div>
+      <div class="lbl">Team name and primary contact</div>
+      <div class="val"><b>Team Hede — Heidi Philip</b><br>
+        heidiphilip88@gmail.com · Independent (solo founder)<br>
+        Kota Kinabalu, Sabah, Malaysia</div>
+    </div>
+    <div>
+      <div class="lbl">Prototype &amp; submission</div>
+      <div class="val">Repository <b>github.com/hedephilip/brainguard-companion-v4</b><br>
+        Demo <span class="dim">hedephilip.github.io/brainguard-companion-v4</span></div>
+      <div class="disclaim"><b>Status:</b> triage, camera capture and PDF handover are built and tested (v5.4.1).
+        Raman integration is designed, not yet built. Not a diagnostic device; no clinical performance is claimed.
+        Submitted under the Blaise XTech terms, including the promotional licence.</div>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -67,8 +67,7 @@ public class MainActivity extends Activity {
                     public void run() {
                         pending = request;
                         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                            request.grant(request.getResources());
-                            pending = null;
+                            grant(Manifest.permission.CAMERA);
                         } else {
                             requestPermissions(new String[]{Manifest.permission.CAMERA}, 71);
                         }
@@ -81,15 +80,50 @@ public class MainActivity extends Activity {
         web.loadUrl("http://127.0.0.1:" + port + "/index.html");
     }
 
+    /** Grant only the resources this app actually needs. */
+    private void grant(String permission) {
+        if (pending == null) return;
+        java.util.List<String> allowed = new java.util.ArrayList<String>();
+        for (String resource : pending.getResources()) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) allowed.add(resource);
+        }
+        if (allowed.isEmpty()) {
+            pending.deny();
+        } else {
+            pending.grant(allowed.toArray(new String[0]));
+        }
+        pending = null;
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         if (pending != null) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-                pending.grant(pending.getResources());
+                grant(Manifest.permission.CAMERA);
             } else {
+                /* Denied: tell the page, so it can show its own explanation and
+                 * offer the device camera app instead of hanging. */
                 pending.deny();
+                pending = null;
             }
-            pending = null;
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (web != null) {
+            web.onPause();
+            web.pauseTimers();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) {
+            web.resumeTimers();
+            web.onResume();
         }
     }
 
@@ -104,6 +138,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (pending != null) {
+            pending.deny();
+            pending = null;
+        }
         if (server != null) server.stop();
         if (web != null) web.destroy();
         super.onDestroy();

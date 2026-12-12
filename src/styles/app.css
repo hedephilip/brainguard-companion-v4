@@ -2645,3 +2645,39 @@ html[data-motion="reduced"] #streakPill {
   }
 }
 
+
+/* ---------------------------------------------- front camera: lens + mirror
+ * The preview is mirrored for the front lens because that is how a person
+ * expects to see their own face when checking their eyes. The captured frame is
+ * never mirrored, so text and the side of a lesion stay truthful in the record.
+ */
+.cap-stage video.is-mirrored { transform: scaleX(-1); }
+
+.cap-lens-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: max(0.72rem, var(--fs-11));
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(6, 35, 42, 0.74);
+  color: #fff;
+}
+
+/* Failure states are explicit, never a silent black rectangle. */
+.cap-error {
+  margin-top: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid #F0C4B8;
+  border-left: 4px solid #B3261E;
+  border-radius: var(--r-2, 12px);
+  background: #FFF6F3;
+}
+
+.cap-error-msg {
+  font-weight: 700;
+  color: #7A1D14;
+  margin-bottom: var(--s-2);
+}

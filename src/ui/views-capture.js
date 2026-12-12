@@ -4,17 +4,21 @@
  * gate decide when the shutter fires, then record what the person can see. The
  * screen never names a diagnosis; it routes to an action.
  *
- * The flash is offered only where it helps. On eyes it is refused outright,
- * because a corneal reflection destroys the colour the photo exists to capture,
- * and on skin it shifts the hue. When the flash is used, the frame is labelled
- * "flash-assisted" so a reviewer knows why it looks different.
+ * Lens: eyes, mouth and face open the front camera by default, because you
+ * cannot photograph your own conjunctiva with a rear lens. Ears, skin and gait
+ * default to the rear lens, because they need distance or a second person. A
+ * switch is always offered, and the screen reports the lens the device actually
+ * opened rather than the one that was requested.
+ *
+ * The flash is offered only where it helps, and never from the front lens. On
+ * eyes it is refused outright, because a corneal reflection destroys the colour
+ * the photo exists to capture, and on skin it shifts the hue.
  */
 
 import { t } from "./i18n.js";
 import { banner, esc, pill, toast } from "./components.js";
 import {
   PRESETS,
-  SIGNS,
   assessFrame,
   escalate,
   evaluateSign,
@@ -22,41 +26,33 @@ import {
   signsForRegion,
   torchAdvice
 } from "../domain/capture.js";
+import { createCamera } from "./camera.js";
 
 let region = null;
 let consent = false;
-let stream = null;
-let torchOn = false;
-let torchSupported = false;
 let lastShot = null;
 let lastQuality = null;
-let lastAdvice = null;
-let rafTimer = null;
 let stableSince = 0;
 let result = null;
+let camera = null;
+let camState = "idle";
+let camDetail = {};
+let torchOn = false;
+let lens = "environment";
 
-function stopStream() {
-  if (rafTimer) {
-    clearInterval(rafTimer);
-    rafTimer = null;
+/* Only one capture screen can own the camera. Mounting a second one tears the
+ * first down, so a route change can never leave tracks running. */
+let releaseActive = null;
+
+function releaseCamera() {
+  if (camera) {
+    camera.dispose();
+    camera = null;
   }
-  if (stream) {
-    stream.getTracks().forEach((track) => track.stop());
-    stream = null;
-  }
+  camState = "idle";
+  camDetail = {};
   torchOn = false;
   stableSince = 0;
-}
-
-function resetAll() {
-  stopStream();
-  region = null;
-  consent = false;
-  lastShot = null;
-  lastQuality = null;
-  lastAdvice = null;
-  result = null;
-  torchSupported = false;
 }
 
 /* ------------------------------------------------------------- measurement */
@@ -137,6 +133,10 @@ function tile(id, labelKey, icon) {
 
 const REGION_ICON = { mouth: "speech", eyes: "eye", ears: "ear", skin: "skin", face: "people", gait: "balance" };
 
+/* Every failure has a name and a way out. A dead viewfinder with no explanation
+ * is the one outcome this screen must never produce. */
+const ERROR_STATES = ["denied", "insecure", "missing", "busy", "unsupported", "failed"];
+
 export function capture(ctx) {
   const preset = presetFor(region);
 
@@ -180,25 +180,37 @@ export function capture(ctx) {
       <div class="card-head">
         <div><h2>${esc(t(preset.labelKey))}</h2><p>${esc(t(preset.hintKey))}</p></div>
         <div class="row-actions">
+          <button class="btn ghost sm" type="button" id="capLens" hidden>${esc(t("cam_lens_switch"))}</button>
           <button class="btn ghost sm" type="button" id="capTorch" hidden>${esc(t("cap_torch"))}</button>
           <button class="btn ghost sm" type="button" id="capBack">${esc(t("cap_back"))}</button>
         </div>
       </div>
 
-      <div class="cap-stage">
+      <div class="cap-stage" id="capStage">
         <video id="capVideo" playsinline muted autoplay></video>
         <div class="cap-guide" aria-hidden="true"></div>
         <span class="cap-flash" id="capFlashTag" hidden>${esc(t("cap_flash_tag"))}</span>
+        <span class="cap-lens-tag" id="capLensTag" hidden></span>
       </div>
       <canvas id="capCanvas" hidden></canvas>
 
       <p class="cap-hint" id="capHint" role="status" aria-live="polite">${esc(t("cap_starting"))}</p>
       <div class="cap-bar"><i id="capBar"></i></div>
 
+      <div class="cap-error" id="capError" hidden>
+        <p class="cap-error-msg" id="capErrorMsg"></p>
+        <div class="row-actions">
+          <button class="btn" type="button" id="capRetry">${esc(t("cam_retry"))}</button>
+          <button class="btn ghost" type="button" id="capFallback">${esc(t("cam_fallback"))}</button>
+        </div>
+        <p class="tag">${esc(t("cam_fallback_note"))}</p>
+      </div>
+
       <div class="row-actions" style="margin-top:var(--s-3)">
         <button class="btn" type="button" id="capShoot">${esc(t("cap_shoot"))}</button>
         <button class="btn ghost" type="button" id="capRetake" hidden>${esc(t("cap_retake"))}</button>
       </div>
+      <input type="file" id="capFile" accept="image/*" capture="user" hidden>
 
       ${lastShot ? `<img class="pc-shot" src="${esc(lastShot)}" alt="${esc(t("cap_photo_alt"))}">` : ""}
     </section>`;
@@ -226,10 +238,16 @@ export function capture(ctx) {
   return {
     html: `<div class="stack">${head}${body}</div>`,
     mount(root) {
+      /* A previous mount may still be holding tracks. Release before claiming. */
+      if (releaseActive) {
+        releaseActive();
+        releaseActive = null;
+      }
+
       const goBack = root.querySelector("#capBack");
       if (goBack) {
         goBack.addEventListener("click", () => {
-          stopStream();
+          releaseCamera();
           if (region) {
             region = null;
             consent = false;
@@ -263,123 +281,96 @@ export function capture(ctx) {
       const hint = root.querySelector("#capHint");
       const bar = root.querySelector("#capBar");
       const torchBtn = root.querySelector("#capTorch");
+      const lensBtn = root.querySelector("#capLens");
+      const lensTag = root.querySelector("#capLensTag");
       const flashTag = root.querySelector("#capFlashTag");
+      const stage = root.querySelector("#capStage");
+      const errorBox = root.querySelector("#capError");
+      const errorMsg = root.querySelector("#capErrorMsg");
+      const retryBtn = root.querySelector("#capRetry");
+      const fallbackBtn = root.querySelector("#capFallback");
+      const fileInput = root.querySelector("#capFile");
       const shootBtn = root.querySelector("#capShoot");
       const retakeBtn = root.querySelector("#capRetake");
 
-      const stopOnLeave = () => stopStream();
-      window.addEventListener("hashchange", stopOnLeave, { once: true });
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        hint.textContent = t("pc_camera_unavailable");
-        return;
-      }
-
-      const blocked = navigator.permissions && navigator.permissions.query
-        ? navigator.permissions.query({ name: "camera" }).then((p) => p.state === "denied").catch(() => false)
-        : Promise.resolve(false);
-
-      blocked
-        .then((denied) => {
-          if (denied) {
-            hint.textContent = t("pc_camera_blocked");
-            return null;
-          }
-          return navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } },
-            audio: false
-          });
-        })
-        .then((media) => {
-          if (!media) return null;
-          stream = media;
-          video.srcObject = media;
-          return video.play().catch(() => {});
-        })
-        .then(() => {
-          if (!stream) return;
-          const track = stream.getVideoTracks()[0];
-          torchSupported = Boolean(track && track.getCapabilities && track.getCapabilities().torch);
-          if (torchBtn && torchSupported) torchBtn.hidden = false;
-          startLoop();
-        })
-        .catch((error) => {
-          const name = error && error.name;
-          hint.textContent =
-            name === "NotAllowedError" || name === "SecurityError" ? t("pc_camera_blocked") : t("pc_camera_unavailable");
-        });
-
-      function startLoop() {
-        if (rafTimer) clearInterval(rafTimer);
-        rafTimer = setInterval(() => {
-          if (!video.videoWidth) return;
-          const metrics = measure(video, canvas);
-          lastQuality = assessFrame(metrics);
-
-          const advice = torchAdvice(metrics.mean, region);
-          lastAdvice = advice;
-          if (torchBtn) {
-            torchBtn.hidden = !torchSupported || advice.action === "off";
-            torchBtn.classList.toggle("is-on", torchOn);
-            torchBtn.textContent = torchOn ? t("cap_torch_on") : t("cap_torch");
-          }
-
-          const pct = Math.max(0, Math.min(100, Math.round(metrics.mean * 100)));
-          if (bar) {
-            bar.style.width = `${pct}%`;
-            bar.dataset.ok = lastQuality.ok ? "1" : "0";
-          }
-
-          if (lastQuality.ok) {
-            hint.textContent = t("cap_ready");
-            if (!stableSince) stableSince = Date.now();
-            /* Auto-fire once the frame has been good long enough that a small
-             * wobble does not produce a grab nobody meant to take. */
-            if (Date.now() - stableSince > 700 && !lastShot) takeShot();
-          } else {
-            stableSince = 0;
-            hint.textContent = t(lastQuality.hintKey);
-          }
-        }, 250);
-      }
-
-      async function setTorch(on) {
-        try {
-          const track = stream && stream.getVideoTracks()[0];
-          if (!track) return false;
-          await track.applyConstraints({ advanced: [{ torch: on }] });
+      camera = createCamera({
+        sample: (element) => measure(element, canvas),
+        onState: (state, detail) => {
+          camState = state;
+          camDetail = detail || {};
+          if (detail && detail.lens) lens = detail.lens;
+          syncChrome();
+        },
+        onFrame: onFrame,
+        onTorch: (on) => {
           torchOn = on;
           if (flashTag) flashTag.hidden = !on;
-          return true;
-        } catch {
-          torchOn = false;
-          return false;
+        }
+      });
+      camera.attach(video);
+
+      function syncChrome() {
+        const failed = ERROR_STATES.indexOf(camState) !== -1;
+        const paused = camState === "paused";
+
+        if (errorBox) errorBox.hidden = !failed;
+        if (failed) {
+          if (errorMsg) errorMsg.textContent = t(camDetail.messageKey || "cam_failed");
+          if (hint) hint.textContent = t(camDetail.messageKey || "cam_failed");
+        }
+        if (paused && hint) hint.textContent = t("cam_paused");
+
+        /* The lens switch only means something if the device opened a camera. */
+        if (lensBtn) {
+          lensBtn.hidden = !(camState === "live" || paused);
+          lensBtn.textContent = lens === "user" ? t("cam_lens_rear") : t("cam_lens_front");
+        }
+        if (lensTag) {
+          lensTag.hidden = camState !== "live";
+          lensTag.textContent = lens === "user" ? t("cam_lens_front_tag") : t("cam_lens_rear_tag");
+        }
+        if (stage) stage.classList.toggle("is-front", lens === "user");
+        if (video) video.classList.toggle("is-mirrored", lens === "user");
+        if (torchBtn) torchBtn.hidden = !(camera && camera.torchSupported);
+      }
+
+      function onFrame(metrics) {
+        lastQuality = assessFrame(metrics);
+
+        const advice = torchAdvice(metrics.mean, region, lens);
+        if (torchBtn) {
+          torchBtn.hidden = !(camera && camera.torchSupported) || advice.action === "off";
+          torchBtn.classList.toggle("is-on", torchOn);
+          torchBtn.textContent = torchOn ? t("cap_torch_on") : t("cap_torch");
+        }
+
+        const pct = Math.max(0, Math.min(100, Math.round(metrics.mean * 100)));
+        if (bar) {
+          bar.style.width = `${pct}%`;
+          bar.dataset.ok = lastQuality.ok ? "1" : "0";
+        }
+
+        if (lastQuality.ok) {
+          if (hint) hint.textContent = t("cap_ready");
+          if (!stableSince) stableSince = Date.now();
+          /* Auto-fire only after the frame has been good long enough that a
+           * small wobble does not produce a grab nobody meant to take. */
+          if (Date.now() - stableSince > 700 && !lastShot) takeShot();
+        } else {
+          stableSince = 0;
+          if (hint) hint.textContent = t(lastQuality.hintKey);
         }
       }
 
-      if (torchBtn) {
-        torchBtn.addEventListener("click", async () => {
-          const wanted = !torchOn;
-          const ok = await setTorch(wanted);
-          if (!ok) {
-            toast(t("cap_torch_failed"), "warning");
-            torchBtn.hidden = true;
-          }
-        });
-      }
-
       function takeShot() {
-        if (!video.videoWidth) return;
-        const scale = Math.min(1, 1024 / video.videoWidth);
-        canvas.width = Math.round(video.videoWidth * scale);
-        canvas.height = Math.round(video.videoHeight * scale);
-        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+        if (!camera) return;
+        const dataUrl = camera.snapshot();
+        if (!dataUrl) return;
         lastShot = dataUrl;
         if (shootBtn) shootBtn.hidden = true;
         if (retakeBtn) retakeBtn.hidden = false;
         if (hint) hint.textContent = t("cap_captured");
-        stopStream();
+        releaseCamera();
         ctx.render();
       }
 
@@ -402,51 +393,101 @@ export function capture(ctx) {
         });
       }
 
-      const evaluate = root.querySelector("#capEvaluate");
-      if (evaluate) {
-        evaluate.addEventListener("click", () => {
-          if (!lastShot) {
-            toast(t("cap_need_photo"), "warning");
-            return;
+      if (torchBtn) {
+        torchBtn.addEventListener("click", async () => {
+          const ok = await camera.setTorch(!torchOn);
+          if (!ok) {
+            toast(t("cap_torch_failed"), "warning");
+            torchBtn.hidden = true;
           }
-          const seen = [...root.querySelectorAll("[data-sign]:checked")].map((i) => i.getAttribute("data-sign"));
-          const clinical = "routine";
-          let level = clinical;
-          const outcomes = seen.map((id) => {
-            const outcome = evaluateSign(id, true, level);
-            level = escalate(level, outcome.level);
-            return { id, outcome };
-          });
-
-          const refusal = outcomes.find((o) => o.outcome.refused);
-          const captureOnly = outcomes.find((o) => o.outcome.interpretable === false && !o.outcome.refused);
-
-          result = {
-            seen,
-            level,
-            refused: refusal ? refusal.id : null,
-            captureOnly: captureOnly ? captureOnly.id : null,
-            anySeen: seen.length > 0
-          };
-
-          ctx.store.update((doc) => {
-            if (!doc.captures) doc.captures = [];
-            doc.captures.push({
-              ts: Date.now(),
-              region,
-              signs: seen,
-              level,
-              flash: torchOn,
-              quality: lastQuality ? lastQuality.codes : [],
-              photo: lastShot
-            });
-            if (doc.captures.length > 40) doc.captures = doc.captures.slice(-40);
-          });
-          ctx.store.save();
-          toast(t("cap_saved"), "success");
-          ctx.render();
         });
       }
+
+      if (lensBtn) {
+        lensBtn.addEventListener("click", async () => {
+          stableSince = 0;
+          lastQuality = null;
+          if (hint) hint.textContent = t("cap_starting");
+          await camera.switchLens();
+        });
+      }
+
+      if (retryBtn) {
+        retryBtn.addEventListener("click", async () => {
+          if (hint) hint.textContent = t("cap_starting");
+          await camera.start(region);
+        });
+      }
+
+      /* When the camera cannot be opened at all, the device camera app still can.
+       * The workflow continues; only the guided framing is lost. */
+      if (fallbackBtn && fileInput) {
+        fallbackBtn.addEventListener("click", () => fileInput.click());
+        fileInput.addEventListener("change", () => {
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const image = new Image();
+            image.onload = () => {
+              const off = document.createElement("canvas");
+              const scale = Math.min(1, 1024 / image.width);
+              off.width = Math.round(image.width * scale);
+              off.height = Math.round(image.height * scale);
+              off.getContext("2d").drawImage(image, 0, 0, off.width, off.height);
+              lastShot = off.toDataURL("image/jpeg", 0.7);
+              lastQuality = { ok: true, codes: [], hintKey: null };
+              releaseCamera();
+              toast(t("cap_file_captured"), "success");
+              ctx.render();
+            };
+            image.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /* Lifecycle: releasing on hide is what keeps the lens available to the
+       * next app, and what stops the indicator light staying on in a pocket. */
+      const onHidden = () => {
+        if (document.visibilityState === "hidden" && camera) camera.pause();
+      };
+      const onVisible = async () => {
+        if (document.visibilityState === "visible" && camera && camState === "paused" && !lastShot) {
+          await camera.resume(region);
+        }
+      };
+      const onPageHide = () => {
+        if (camera) camera.pause();
+      };
+
+      document.addEventListener("visibilitychange", onHidden);
+      document.addEventListener("visibilitychange", onVisible);
+      window.addEventListener("pagehide", onPageHide);
+
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions
+          .query({ name: "camera" })
+          .then((status) => {
+            if (status.state === "denied" && camera && camState !== "live") {
+              camState = "denied";
+              camDetail = { messageKey: "cam_denied" };
+              syncChrome();
+            }
+          })
+          .catch(() => {});
+      }
+
+      camera.start(region).then(() => syncChrome());
+
+      releaseActive = () => {
+        document.removeEventListener("visibilitychange", onHidden);
+        document.removeEventListener("visibilitychange", onVisible);
+        window.removeEventListener("pagehide", onPageHide);
+        releaseCamera();
+      };
+
+      syncChrome();
     }
   };
 }

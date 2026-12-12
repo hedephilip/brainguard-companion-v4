@@ -63,7 +63,7 @@ Write-Host "d8 ok"
 
 # 4. Link resources and assets.
 $baseApk = Join-Path $out "base.apk"
-& $aapt2 link -o $baseApk -I $platform --manifest (Join-Path $android "AndroidManifest.xml") --min-sdk-version 24 --target-sdk-version 34 --version-code 7 --version-name 5.4.1
+& $aapt2 link -o $baseApk -I $platform --manifest (Join-Path $android "AndroidManifest.xml") --min-sdk-version 24 --target-sdk-version 34 --version-code 8 --version-name 5.5.0
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 Write-Host "aapt2 link ok"
 
@@ -112,7 +112,7 @@ if (-not (Test-Path $keystore)) {
     if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
 }
 
-$signed = Join-Path $android "BrainGuardCompanion-5.4.1-debug.apk"
+$signed = Join-Path $android "BrainGuardCompanion-5.5.0-debug.apk"
 if (Test-Path $signed) { Remove-Item -Force $signed }
 & $apksigner sign --ks $keystore --ks-pass pass:android --key-pass pass:android --out $signed $aligned
 if ($LASTEXITCODE -ne 0) { throw "apksigner failed" }
